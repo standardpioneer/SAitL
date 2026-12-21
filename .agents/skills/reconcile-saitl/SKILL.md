@@ -1,6 +1,6 @@
 ---
 name: reconcile-saitl
-description: Reconciles raw YAML specifications and meeting transcripts in gitignored/ against the SAITL Outer-Loop architecture and drafts a unified skill seed. Use when synthesizing or auditing gitignored/ source materials.
+description: Reconciles raw YAML specifications and meeting transcripts in gitignored/ against the SAITL Supervising Agent architecture and drafts a unified skill seed. Use when synthesizing or auditing gitignored/ source materials.
 ---
 
 # SAITL Source Reconciliation & Skill Seed Compilation
@@ -11,7 +11,7 @@ Synthesize uncontextualized YAML files and meeting transcripts in `gitignored/` 
 ## Execution Sequence
 
 ### Phase 1: Gap & Contradiction Audit (Run First — Do Not Skip)
-1. Read `.agents/rules/saitl_architecture.md` to anchor on the SAITL Outer-Loop / Inner-Loop TDD architecture.
+1. Read `.agents/rules/saitl_architecture.md` to anchor on the SAITL TDD architecture for the Supervising Agent and Inner Loop.
 2. Inspect all `.yaml` files and meeting transcripts/notes inside `gitignored/`.
 3. Output a structured audit report covering three sections:
    - **Aligned Concepts:** Where the YAML and meeting transcripts reinforce each other and the baseline architecture.

@@ -4,7 +4,7 @@
   "instanceName": "Hello World",
   "collectionId": "61ceb2ff-7250-4ae4-9c2d-35b45c418fe9",
   "collectionTitle": "SAITL: Hello World",
-  "outerLoopWorkspace": {
+  "supervisingAgentWorkspace": {
     "title": "SAITL: Hello World",
     "workspaceId": "771a7f9af36321ece44141519af9842c328b942ab085259ba35329d24b02c775",
     "gadgetId": 1,

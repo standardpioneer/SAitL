@@ -4,12 +4,12 @@
 
 This architecture provides a deterministic engineering workflow for building, scaling, and maintaining autonomous AI agent systems over long production lifecycles. It addresses a primary failure mode in enterprise agent deployment: while launching a simple prototype agent is straightforward, evolving that agent to handle hundreds of real-world edge cases, domain rules, and negative constraints typically causes the system to collapse under prompt bloat, silent state drift, and unmanageable file or data entropy.
 
-The workflow resolves this by enforcing a **Test-Driven Development (TDD) inversion** split into two strictly isolated cycles:
+The workflow resolves this by enforcing a **Test-Driven Development (TDD) inversion** split into two strictly isolated roles:
 
-* **The Outer Loop (Recursive Self-Improvement / Specification Compiler):** The single source of truth for system intent. All requirements, failure modes, and negative constraints enter exclusively through this layer, which compacts, weights, and compiles them into a formal acceptance test harness prior to execution.
+* **The Supervising Agent (Recursive Self-Improvement / Specification Compiler):** The single source of truth for system intent. All requirements, failure modes, and negative constraints enter exclusively through this layer, which compacts, weights, and compiles them into a formal acceptance test harness prior to execution.
 * **The Inner Loop (Stateless Execution Runner):** A disposable worker running inside an ephemeral sandbox. It executes tasks against the compiled harness with zero write access to system specifications or production state until its output clears automated acceptance gates.
 
-By prohibiting direct modifications to the execution layer and forcing all evolution through the Outer Loop compiler, organizations can scale an agent from an initial prototype to 100x its original operational complexity without losing reliability, introducing regressions, or accumulating workspace clutter.
+By prohibiting direct modifications to the execution layer and forcing all evolution through the Supervising Agent’s compiler, organizations can scale an agent from an initial prototype to 100x its original operational complexity without losing reliability, introducing regressions, or accumulating workspace clutter.
 
 ---
 
@@ -22,16 +22,16 @@ Autonomous software systems fail over extended lifecycles due to four structural
 * **Out-of-Band State Drift:** Allowing direct manual edits or hotfixes to execution agents creates divergence between the system's documented intent and its actual runtime behavior.
 * **Unbounded Workspace Entropy:** High-speed autonomous iteration generates redundant files, orphaned data, and dead code unless the execution environment enforces strict isolation and garbage collection.
 
-To solve these issues, the architecture enforces **strict unidirectional ingress**. All system intent, constraints, and error corrections enter exclusively through the Outer Loop dataset, while the Inner Loop worker attempts to pass the resulting compiled harness.
+To solve these issues, the architecture enforces **strict unidirectional ingress**. All system intent, constraints, and error corrections enter exclusively through the Supervising Agent’s intent ledger, while the Inner Loop worker attempts to pass the resulting compiled harness.
 
 ---
 
 ## System Architecture and Storage Layout
 
-The Outer Loop stores intent as atomic, version-controlled records rather than a single monolithic prompt file.
+The Supervising Agent stores intent as atomic, version-controlled records rather than a single monolithic prompt file.
 
 ```text
-outer-loop/
+supervising-agent/
 ├── core-invariants.yaml        # Layer 1: Hard binary circuit breakers (max 5 rules)
 ├── entries/                    # Layer 2 & 3: Append-only atomic intent records
 │   ├── 001-intent-initial.md
@@ -78,7 +78,7 @@ Whenever an output reveals a missing requirement, an edge case, or an undesirabl
 2. The Ingest Agent parses the active `entries/` index, checks for direct logical conflicts, and writes a new sequential Markdown file into `entries/` with `layer: "scar"` and an assigned `weight` (1–5).
 3. If the new entry conflicts with `core-invariants.yaml`, halt ingestion and require human resolution before proceeding.
 
-### Step 3: Compact and Re-Compile the Outer Loop (RSI Phase)
+### Step 3: Compact and Recompile the Intent Ledger (RSI Phase)
 Before executing a task, run the **Recursive Self-Improvement (RSI) Compiler** to mutate the system's operating specification:
 1. **Compaction:** When active `scar` entries exceed a set threshold (e.g., 10 records), synthesize them into one or two generalized `policy` entries and mark the raw scars as `status: "compacted"`.
 2. **Deprecation:** Mark entries whose underlying architectural assumptions no longer apply as `status: "deprecated"`.
@@ -90,13 +90,13 @@ Before executing a task, run the **Recursive Self-Improvement (RSI) Compiler** t
 
 ### Step 4: Execute the Inner Loop in an Ephemeral Sandbox
 1. Provision an isolated, stateless runtime environment (e.g., an ephemeral container, isolated worker, or temporary Git worktree) containing only the input payload and `compiled/harness-vN.json`.
-2. Execute the task within the sandbox. The execution worker has no write access to `outer-loop/` or canonical production storage.
+2. Execute the task within the sandbox. The execution worker has no write access to `supervising-agent/` or canonical production storage.
 3. Run the deterministic **Hard Assertions** against the generated artifacts. If any assertion fails, trigger an internal retry up to a fixed limit.
 4. Run an isolated evaluator against the **Weighted Rubrics** to produce a composite quality score.
 
 ### Step 5: Enforce the Promotion Boundary
 1. **Pass Condition:** If all Hard Assertions pass and the composite Weighted Rubric score meets the acceptance threshold (e.g., >= 80% with no individual criterion scored at 1), promote the validated output artifacts to canonical storage and destroy the sandbox.
-2. **Fail Condition:** If the Inner Loop exhausts its retry budget without clearing the gate, destroy the sandbox immediately so no partial files persist, and route the structured failure log back to **Step 2** as a new signal for the next Outer Loop cycle.
+2. **Fail Condition:** If the Inner Loop exhausts its retry budget without clearing the gate, destroy the sandbox immediately so no partial files persist, and route the structured failure log back to **Step 2** as a new signal for the Supervising Agent’s next cycle.
 
 ### Step 6: Run Periodic Entropy Reduction
 After every three to five successful promotions, execute a dedicated consolidation pass on canonical storage to deduplicate records, prune obsolete files, and synchronize system documentation with current active policies.
@@ -105,7 +105,7 @@ After every three to five successful promotions, execute a dedicated consolidati
 
 ## Anticipated Outcomes
 
-* **Elimination of Configuration Drift:** Because the Inner Loop is stateless and compiled strictly from the Outer Loop dataset, runtime behavior remains synchronized with documented requirements across arbitrary numbers of iterations.
+* **Elimination of Configuration Drift:** Because the Inner Loop is stateless and compiled strictly from the Supervising Agent’s intent ledger, runtime behavior remains synchronized with documented requirements across arbitrary numbers of iterations.
 * **Graceful Scaling of Complexity:** Periodic compaction prevents prompt bloat and context degradation as edge cases accumulate from single digits into the hundreds.
 * **Predictable Convergence:** Replacing binary pass/fail heuristics with weighted rubrics allows autonomous workers to make steady, measurable progress without stalling on minor stylistic or secondary trade-offs.
 * **Zero Workspace Pollution:** Ephemeral sandboxes and strict promotion gates ensure that failed experiments and intermediate scratch files never accumulate in production environments.
