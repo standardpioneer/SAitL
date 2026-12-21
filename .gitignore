@@ -1,2 +1,5 @@
 gitignored/*.mp4
 gitignored
+node_modules/
+.wrangler/
+.vite/
