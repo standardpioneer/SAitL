@@ -1,5 +1,7 @@
 # SAitL Skill Seed Specification
 
+> **Temporary refactoring notice:** This is a historical design reference, not the current architecture. Its "Settled" labels and implementation prescriptions require re-evaluation. For current component boundaries, use [SAitL Architecture](.agents/rules/saitl_architecture.md#current-component-boundaries).
+>
 > **Document Purpose:** Self-contained, reconciled source specification for **SAitL (Supervising Agent in the Loop)**, structured for downstream decomposition into modular `SKILL.md` files across the three-tier SAitL skill stack.
 >
 > **Status Legend:**

@@ -1,4 +1,25 @@
-# A Proposed Workflow for the Design and Maintenance of Business-Related Agentic Systems
+# SAitL Architecture
+
+## Current Component Boundaries
+
+SAitL keeps intent, workflow design, and supervision distinct:
+
+- **Intent collection:** The Companion App Admin panel is the only place to create or update intents. Each creation or update is reviewed for declarative "what", rather than implementation "how", before acceptance. Accepted intents are stored in Cloudflare D1 and made available to the Workflow Orchestrator and Supervising Agent. Intent changes flow one way from the Admin panel; neither agent directly changes accepted intents.
+- **Workflow Orchestrator:** An independently developed capability that reads accepted intents and designs or revises a workflow. It produces both a machine-readable workflow graph and a graphical view of the same workflow. The graphical view may simplify the graph for readability. It may propose intent clarifications, but accepted intent changes go through the Admin panel.
+- **Supervising Agent:** Reads the intent collection and the workflow as distinct inputs. Its primary responsibility is to evaluate every workflow run against every intent in the version used for that run, then handle failures and operational housekeeping. It does not own the intent collection or design the workflow.
+
+The intent collection, workflow, and run records must support version references: a workflow identifies the intent version it was designed against, and a run identifies the workflow and intent versions used. The versioning mechanism and graph schema remain to be designed.
+
+## Two Kinds of Testing
+
+- **Workflow regression tests** belong to the Workflow Orchestrator. They check whether the workflow design can satisfy the intents under representative conditions and catch regressions when the workflow changes.
+- **Run evaluation** belongs to the Supervising Agent. It checks actual execution and results against every intent in the version used for each run. Checks on individual tasks or handoffs may contribute to this evaluation.
+
+For example, a workflow regression test might check that a briefing workflow routes to an approved fallback when current figures cannot be verified. A run evaluation might find that an actual briefing nevertheless published a figure that was incorrectly marked verified. Passing the former does not prove that every real run will succeed.
+
+## Previous Design (Temporary Reference)
+
+The material below predates the boundaries above and is retained temporarily for the refactor. It is not authoritative where it conflicts with the current boundaries, and its implementation details and claimed guarantees require re-evaluation before use. In particular, do not follow its instructions assigning intent ownership or workflow compilation to the Supervising Agent.
 
 ## Executive Summary
 
