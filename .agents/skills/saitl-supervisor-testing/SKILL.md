@@ -18,6 +18,7 @@ Follow the [SAitL architecture](../../rules/saitl_architecture.md), including th
 - Build the Supervisor to receive the intent collection and workflow as distinct inputs, without owning intent changes or workflow design.
 - For each run, evaluate actual execution and results against every intent in the version used for that run. Record which intent and workflow versions were used.
 - Support local testing in a desktop AI environment and, eventually, local Cloudflare OS. Use representative inputs and inspect actual results, not just workflow-design regression tests.
+- Include the non-AI apps people use to provide inputs or consume results, not just the agents themselves.
 - Identify missing inputs or other prerequisites before testing where possible. Report failures, missing evidence, and intents that could not be evaluated; do not present an incomplete evaluation as a pass.
 
 The Supervisor implementation, local runtime setup, and evaluation methods still need to be designed and tested.
