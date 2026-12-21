@@ -10,6 +10,13 @@ SAitL keeps intent, workflow design, and supervision distinct:
 
 The intent collection, workflow, and run records must support version references: a workflow identifies the intent version it was designed against, and a run identifies the workflow and intent versions used. The versioning mechanism and graph schema remain to be designed.
 
+## Phase 1 Companion App Source
+
+- Use the latest published default-branch revision of [dF4cf](https://github.com/datafundamentals/dF4cf) when creating a Companion App. Record the exact source commit with the new instance. If the published revision cannot be obtained, report the failure rather than silently using an older copy.
+- Create an independent app instance that can evolve and maintain its own Git history. Do not use a live symlink to the dF4cf checkout or automatically pull later upstream changes into an existing instance.
+- Preserve the pnpm workspace packages, lockfile, and build tooling needed by the app. A smaller export is acceptable only when its required dependencies and tooling have been verified.
+- Configure and verify the instance's own deployment, access, and storage settings before deploying or changing remote resources. Do not reuse the template's existing environment or resources by accident.
+
 ## Two Kinds of Testing
 
 - **Workflow regression tests** belong to the Workflow Orchestrator. They check whether the workflow design can satisfy the intents under representative conditions and catch regressions when the workflow changes.
