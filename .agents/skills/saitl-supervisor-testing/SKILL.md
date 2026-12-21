@@ -5,10 +5,19 @@ description: Draft skill for building the SAitL Supervisor and testing runs loca
 
 # SAitL Supervisor and Local Testing
 
-**Status: Draft shell.** This skill does not yet provide building or testing instructions. Tell the user it is incomplete; do not claim those tasks are complete on its basis.
+**Status: Draft.** This skill records initial requirements, not a complete building or testing procedure. Tell the user it is incomplete; do not claim those tasks are complete on its basis.
 
 ## Intended Scope
 
 - **Phases 1 and 3:** Build the Supervisor and help test actual runs against intent locally.
 
 Follow the [SAitL architecture](../../rules/saitl_architecture.md), including the distinction between workflow regression tests and evaluation of actual runs.
+
+## Initial Requirements
+
+- Build the Supervisor to receive the intent collection and workflow as distinct inputs, without owning intent changes or workflow design.
+- For each run, evaluate actual execution and results against every intent in the version used for that run. Record which intent and workflow versions were used.
+- Support local testing in a desktop AI environment and, eventually, local Cloudflare OS. Use representative inputs and inspect actual results, not just workflow-design regression tests.
+- Identify missing inputs or other prerequisites before testing where possible. Report failures, missing evidence, and intents that could not be evaluated; do not present an incomplete evaluation as a pass.
+
+The Supervisor implementation, local runtime setup, and evaluation methods still need to be designed and tested.
