@@ -1,6 +1,6 @@
 # Workflow Orchestrator — Examples & Authoring Conventions
 
-Reference material separated from [skill.md](file:///Users/petecarapetyan/work/workflowOrchestratorSkill/skill.md) to keep the runtime skill concise.
+Reference material separated from [skill.md](../skill.md) to keep the runtime skill concise.
 
 ## Documentation & Naming Conventions
 
@@ -11,8 +11,15 @@ Reference material separated from [skill.md](file:///Users/petecarapetyan/work/w
 - Named specializations of binary **Invariant** are suffixed with **Invariant** (e.g., **Find-a-Way Invariant**) to distinguish hard guarantees from **Non-Binary Intents**.
 - Every named subtype of **Non-Binary Intent** is suffixed with **Intent** (e.g., **Best-Effort Intent**, **Threshold Intent**) to mark its place in the extensible **Intent Type** taxonomy.
 - Named runtime modes of the **Workflow Orchestrator** are suffixed with **Modality** (e.g., **Headless Modality**, **Desktop AI Modality**) to distinguish **Execution Modalities** from communication channels or **Actor Types**.
-- **Workflow Graphic** names the simplified graphical chart of the latest **Workflow** furnished to the **Workflow Orchestrator Admin**; `skill.md` states the runtime requirement while detailed chart and simplification conventions live below.
+- **Workflow Graph** names the complete machine-readable representation of the **Workflow**; **Workflow Graphic** names its simplified graphical view for the **Workflow Orchestrator Admin**.
 - **Skill** refers to the structured specification defining the purpose, rules, and vocabulary of a capability (here, the **Workflow Orchestrator**).
+
+## Workflow Graph Specification & Conventions
+
+- Produce a structured, machine-readable graph such as JSON or YAML, not a prose description. The exact schema is not prescribed.
+- Identify the **Workflow** version and the accepted **Intent** version used. If the **Intent** version is unavailable, mark it as missing rather than inventing one.
+- Give **Tasks** unique identifiers and identify entry and completion points. Represent each **Task**, its **Actor Type** and **Actor Tier**, and its ordered **Microtasks**, including each **Microtask**'s **Actor Type**. Represent **Handoffs** with source and destination **Task** identifiers, selected constituent parts, branches, and conditions, including edge cases omitted from the graphic.
+- Refresh the graph whenever the **Workflow** is created or changed. The graph and graphic must refer to the same **Workflow** version; the graphic is a simplified view, not a separate design.
 
 ## Workflow Graphic Specification & Conventions
 
@@ -92,21 +99,22 @@ Restrictive **Invariants** often come with an unstated positive delivery expecta
   - *Asynchronous (**Headless Modality**):* During unattended cron- or event-triggered execution, the **Workflow Orchestrator** sends a structured query or **Invariant**-conflict escalation via messaging, email, issue tracker, or webhook, pausing or following a pre-authorized safe fallback until the **Workflow Orchestrator Admin** replies.
 
 ### Intent Regression Testing: Adding, Modifying, and Refactoring
-A **Regression Test** is an executable check in the **Workflow**'s test suite bound to a specific **Intent** (verifying behavior across changes), whereas **Handoff Validation** is a live runtime check on outputs crossing a **Task** boundary. Whenever an **Intent** is added or modified, the **Workflow Orchestrator** ensures its **Regression Test** is present, current, executed, and passing:
+A **Regression Test** is an executable check bound to a specific **Intent** that verifies the **Workflow** design under representative conditions, including simulated **Task** results where appropriate. It is distinct from evaluation of actual runs against **Intents** and from **Handoff Validation**, a live runtime check on outputs crossing a **Task** boundary. Whenever an **Intent** is added or modified, the **Workflow Orchestrator** ensures its **Regression Test** is present, current, executed, and passing:
 
-- **Adding an `Invariant` (Raw Video Editing):** When adding the primary-source preservation **Invariant**, create and run a **Regression Test** that executes the editing **Workflow** against a fixture raw video (including simulated failure paths) and asserts the primary source file's checksum and presence remain intact while edits appear only on the persisted copy.
+- **Adding an `Invariant` (Raw Video Editing):** When adding the primary-source preservation **Invariant**, create and run a **Regression Test** against a fixture with simulated **Task** results and failure paths. Check that the **Workflow** routes edits to a persisted copy and prevents modification or deletion of the primary source.
 - **Modifying a `Threshold Intent` (Runtime & Triage Bounds):** When an existing **Threshold Intent** changes—such as tightening a highlight reel's maximum runtime from 5 minutes to 3 minutes, or tightening an **Invariant**-safe auto-clear bound from `p(violation) < 0.05` to `p(violation) < 0.02`—update the bound **Regression Test**'s assertions and boundary fixtures to match the new limit and re-run the suite so stale criteria do not mask regressions.
 - **Matching `Regression Tests` to graded `Non-Binary Intents`:**
-  - *`Best-Effort Intent` (filler-word removal):* Assert a baseline usability floor on a golden video fixture (e.g., scripted fillers largely removed and output remains coherent) instead of fragile exact-match assertions.
+  - *`Best-Effort Intent` (filler-word removal):* With simulated editing results, check that the **Workflow** routes a draft below the agreed usability floor to revision or review rather than accepting it unconditionally.
   - *`Preference Intent` (cost-favoring `Actor Tier` routing):* Assert on a routine-input fixture that the **Workflow** selects the lower-**Actor Tier** **Agent** when no higher-priority **Intent** or **Invariant** forces escalation.
-  - *`Judgment Intent` (editorial pacing):* Run a repeatable rubric evaluation (e.g., a calibrated **Decision Model** scorer or golden-set **HitL** calibration check) to catch qualitative drift.
+  - *`Judgment Intent` (editorial pacing):* Check that the **Workflow** routes simulated results through the agreed rubric or **HitL** review and handles an unsatisfactory judgment.
 - **Guarding `Workflow` restructurings:** Before accepting any **Workflow** redesign—such as adding a **Decision Model** pre-typing stage or splitting/coalescing **Tasks** under **Cost-Benefit Allocation**—run the existing **Regression Tests** for all affected **Intents** and confirm every check still passes.
+- **Design versus actual run (Daily briefing):** Simulate unavailable verification and assert that the **Workflow** takes the approved labeled-fallback path. This tests the design; a separate evaluation of a real run could still find that an actual figure was incorrectly marked verified.
 
 ### Execution Modalities: Headless vs. Desktop AI
 The **Workflow Orchestrator** preserves identical **Workflow** semantics—**Invariants** (including **Find-a-Way Invariants**), **Non-Binary Intents**, **Regression Tests**, **Cost-Benefit Allocation**, and **Decision Model** triage—regardless of where it runs, adapting only its trigger, runtime host, and human-interaction mechanics:
 
-- **`Headless Modality` — Cron-scheduled execution (Daily executive briefing):** Runs unattended on a fixed schedule (e.g., `0 7 * * *`) with no local UI open. Executes **Decision Model** triage and briefing generation **Tasks**, records **Handoff Logging** for traceability, invokes a pre-authorized **Find-a-Way Invariant** fallback if live metrics fail validation, and notifies the **Workflow Orchestrator Admin** asynchronously via Slack, email, or ticket on **Handoff Escalation**.
-- **`Headless Modality` — Event-triggered execution (File-drop video ingestion):** Triggers automatically when a new raw video lands in a watched folder or storage bucket. Preserves the primary-source **Invariant** by operating on a persisted copy, runs upfront **Decision Model** pre-typing and editing **Tasks**, uses **Handoff Acknowledgment** and **Handoff Logging** across async boundaries so dropped files are never silently lost, and escalates asynchronously to the **Workflow Orchestrator Admin** or **HitL** only for uncertain or failed items.
+- **`Headless Modality` — Cron-scheduled invocation (Daily executive briefing):** Runs unattended on a fixed schedule (e.g., `0 7 * * *`) with no local UI open. Designs a **Workflow** with **Decision Model** triage, briefing generation, **Handoff Logging**, and a pre-authorized fallback if live metrics fail validation; routes design questions and escalations to the **Workflow Orchestrator Admin** asynchronously.
+- **`Headless Modality` — Event-triggered invocation (File-drop video ingestion):** Triggered by an event without a live UI. Designs a file-drop **Workflow** that operates on a persisted copy, includes **Decision Model** pre-typing and editing **Tasks**, and uses **Handoff Acknowledgment**, **Handoff Logging**, and escalation where warranted.
 - **`Desktop AI Modality` — Local desktop frontier-model app (Claude, Codex, Antigravity, or similar):** Runs directly inside a locally installed desktop AI app against local files and tools. Uses the live UI to clarify ambiguous **Intents**, confirm proposed **Find-a-Way Invariants**, run **Regression Tests**, and gather synchronous **HitL** **Handoff Approval**. Because the **Workflow** rules and **Regression Tests** are modality-invariant, a **Workflow** built and verified locally in **Desktop AI Modality** can be promoted directly to **Headless Modality** without rewriting its **Intents** or **Task** structure.
 
 ### Workflow Graphic: Simplified Chart (File-Drop Video Ingestion)
