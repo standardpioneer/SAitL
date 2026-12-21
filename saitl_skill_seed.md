@@ -2,7 +2,7 @@
 
 > **Temporary refactoring notice:** This is a historical design reference, not the current architecture. Its "Settled" labels and implementation prescriptions require re-evaluation. For current component boundaries, use [SAitL Architecture](.agents/rules/saitl_architecture.md#current-component-boundaries).
 >
-> **Document Purpose:** Self-contained, reconciled source specification for **SAitL (Supervising Agent in the Loop)**, structured for downstream decomposition into modular `SKILL.md` files across the three-tier SAitL skill stack.
+> **Document Purpose:** Source specification for **SAitL (Supervising Agent in the Loop)**, structured for downstream decomposition into modular `SKILL.md` files across the three-tier SAitL skill stack.
 >
 > **Status Legend:**
 > - `[Settled]` — Agreed architectural contract ready for immediate skill authoring.
@@ -107,7 +107,7 @@ SAitL specifications are intentionally layered so universal mechanics stay clean
 ```
 
 ### 3.2 Storage & Repository Layout `[Settled — Tentative Pending Iteration]`
-Unifies the file-based specification structure from `.agents/rules/SAitL_architecture.md` with the dual-mode runtime telemetry and per-component Git boundaries from the check-in sessions:
+Proposes a file-based specification structure, dual-mode runtime telemetry, and per-component Git boundaries:
 
 1. **Specification & Intent Store (Supervising Agent Git Repo):**
    - `supervising-agent/core-invariants.yaml` — Hard binary circuit breakers (e.g., max 5 non-negotiable rules).
@@ -183,7 +183,7 @@ Downstream skills must expose clean interfaces/placeholders for these areas rath
 1. **Formal `SAitL Intent` Schema & Compaction Rules (`[Draft — Needs Definition]`):**
    - Exact representation of declarative intent entries, examples ("good enough" vs. "perfect"), OKR-style priority weighting, and how ephemeral cycle tests are derived and compacted over time.
 2. **Multi-Factor `SAitL Cycle Decision Policy` (`[Draft — Needs Definition]`):**
-   - Replaces simple binary pass/fail and defers resolving the tension between **ephemeral atomic sandbox discard** (`.agents/rules/SAitL_architecture.md`) and **partial-meal preservation / periodic "reject-but-release" runs** (`261207`/`261208`).
+   - Replaces simple binary pass/fail and defers resolving the tension between **ephemeral atomic sandbox discard** and **partial-meal preservation / periodic "reject-but-release" runs**.
    - Must model multiple interacting factors cleanly:
      - Intent quality tier (hard invariant fail vs. good enough vs. polish opportunity)
      - Retry budget & token-cost cutoff (when to stop paying for retries and escalate to HITL)
