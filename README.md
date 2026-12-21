@@ -1,14 +1,16 @@
-# Supervising Agent In The Loop
+# SAitL - Supervising Agent in the Loop
 
-This is a supervising agent.
+a play on words - from Human in the Loop
+
+This is a Supervising Agent.
 
 It does things like help you set up an agentic process that involves multiple agents working on a business process.
 
 ## Key Feature: Test By Intent
 
-Your primary responsibility as a human  (AKA: HITL or Human In The Loop) is to provide intent - an abstract view of what you want to have accomplished.
+Your primary responsibility as a human  (AKA: HitL or Human in the Loop) is to provide intent - an abstract view of what you want to have accomplished.
 
-It is the job of this SAITL or Supervising Human In The Loop to convert this intent into whatever is necessary in order to accomplish this intent. 
+It is the job of this SAitL or Supervising Agent in the Loop to convert this intent into whatever is necessary in order to accomplish this intent. 
 
 ## Potential Confusion: Intent Is Not How-To Instructions
 

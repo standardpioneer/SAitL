@@ -1,0 +1,22 @@
+{
+  "cfosUrl": "http://localhost:8787",
+  "username": "admin",
+  "instanceName": "Hello World",
+  "collectionId": "61ceb2ff-7250-4ae4-9c2d-35b45c418fe9",
+  "collectionTitle": "SAITL: Hello World",
+  "outerLoopWorkspace": {
+    "title": "SAITL: Hello World",
+    "workspaceId": "771a7f9af36321ece44141519af9842c328b942ab085259ba35329d24b02c775",
+    "gadgetId": 1,
+    "chatId": 0
+  },
+  "subAgentWorkspaces": {
+    "hello-worker": {
+      "title": "SAITL Sub-Agent: Hello World / hello-worker",
+      "workspaceId": "5f0a37030804ab38bb9e087ebd11aa9b803104c5285b833036e5a0b726baef49",
+      "gadgetId": 1,
+      "chatId": 0
+    }
+  },
+  "lastPushedAt": "2026-12-11T00:54:02.969Z"
+}
