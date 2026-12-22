@@ -1,10 +1,10 @@
 # Workflow Orchestrator — Examples & Authoring Conventions
 
-Reference material separated from [skill.md](../skill.md) to keep the runtime skill concise.
+Reference material separated from [SKILL.md](../SKILL.md) to keep the runtime skill concise.
 
 ## Documentation & Naming Conventions
 
-- Every domain term used in `skill.md` must be defined in its **Glossary** (including its structured tables).
+- Every domain term used in `SKILL.md` must be defined in its **Glossary** (including its structured tables).
 - **Agent** is an alias for **AI Agent** throughout.
 - **HitL** is an abbreviation for **Human in the Loop (HitL)** throughout.
 - Every constituent part of a **Handoff** is prefixed with **Handoff** (e.g., **Handoff Context**, **Handoff Approval**) to disambiguate it from non-**Handoff** concepts.

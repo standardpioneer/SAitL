@@ -11,7 +11,7 @@ description: Draft skill for connecting the SAitL intent collection, Workflow Or
 
 - **Phases 1–2:** Connect the Admin-panel intent collection and the independently developed Workflow Orchestrator to the Supervisor.
 
-Follow the [SAitL architecture](../../rules/saitl_architecture.md). Reuse the [Workflow Orchestrator skill](../../../tempWorkflowOrchestrator/skill.md) rather than duplicating its workflow-design rules.
+Follow the [SAitL architecture](../../rules/saitl_architecture.md). Reuse the [Workflow Orchestrator skill](../workflow-orchestrator/SKILL.md) rather than duplicating its workflow-design rules.
 
 ## Initial Requirements
 

@@ -1,3 +1,8 @@
+---
+name: workflow-orchestrator
+description: Design and revise workflows from declarative intents, with workflow graphs and design regression tests.
+---
+
 # Workflow Orchestrator Skill
 
 > Extended examples and authoring conventions live in [examples-and-conventions.md](references/examples-and-conventions.md).
