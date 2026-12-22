@@ -1,3 +1,12 @@
+This document is largely void, it's ideas migrated elsewhere. 
+
+Revisit this document primarily for these:
+
+- the video-pipeline example. It’s a concrete multi-agent use case that could help test the new skills.
+- Other details—such as retry budgets and partial-result policies (since evolved to a find-a-way invariant still in the early stages)
+
+---
+
 # SAitL Skill Seed Specification
 
 > **Temporary refactoring notice:** This is a historical design reference, not the current architecture. Its "Settled" labels and implementation prescriptions require re-evaluation. For current component boundaries, use [SAitL Architecture](.agents/rules/saitl_architecture.md#current-component-boundaries).
