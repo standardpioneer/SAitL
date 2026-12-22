@@ -60,7 +60,7 @@ Operating in either **Headless Modality** (cron- or event-triggered) or **Deskto
 | **Best-Effort Intent** | **Non-Binary Intent** | Aim for the goal; imperfect or partial results may still be usable. | Yields to **Invariants**. | Fixture or benchmark check verifying baseline usability without requiring brittle perfection. |
 | **Threshold Intent** | **Non-Binary Intent** | Quantitative metric, minimum bar, or acceptable range (e.g., target / acceptable / unacceptable bands). | Yields to **Invariants**. | Quantitative assertion verifying the measured metric remains within the acceptable band. |
 | **Preference Intent** | **Non-Binary Intent** | Soft priority, style, or tie-breaker (e.g., favoring lower cost or **Actor Tiers**) honored when feasible. | Yields to **Invariants** and higher-priority **Intents**. | Scenario check confirming the preference wins when unconstrained by higher-priority **Intents**. |
-| **Judgment Intent** | **Non-Binary Intent** | Qualitative evaluation via rubric or **HitL** review for fitness for purpose. | Yields to **Invariants**. | Rubric-based eval (calibrated **Decision Model** or golden-set **HitL** check) verifying fitness for purpose. |
+| **Judgment Intent** | **Non-Binary Intent** | Qualitative evaluation via rubric or **HitL** review for fitness for purpose. | Yields to **Invariants**. | Rubric-based evaluation using a calibrated **Decision Model** or reference-case **HitL** review. |
 
 ## Handoff Constituent Parts
 

@@ -69,7 +69,7 @@ supervising-agent/
 │   ├── 001-intent-initial.md
 │   ├── 002-wcpgw-constraint.md
 │   └── 003-negative-pattern.md
-├── golden-suite/               # Regression test inputs for validating rule updates
+├── regression-fixtures/        # Representative inputs for regression testing
 │   └── case-01.json
 └── compiled/                   # Generated execution and evaluation harnesses
     └── harness-v1.json
@@ -102,7 +102,7 @@ Execute the following sequence to build, run, and evolve the system. Direct modi
 ### Step 1: Define Core Invariants and Initial Intent
 1. Create `core-invariants.yaml` containing three to five hard binary assertions that the system must never violate.
 2. Create the baseline specification record (`001-intent-initial.md`) in `entries/` with `layer: "policy"` and `weight: 5`.
-3. Populate `golden-suite/` with two to five representative input payloads used to verify future specification updates.
+3. Populate `regression-fixtures/` with representative input payloads used to verify future specification updates.
 
 ### Step 2: Ingest New Constraints and Failure Signals
 Whenever an output reveals a missing requirement, an edge case, or an undesirable pattern:
@@ -118,7 +118,7 @@ Before executing a task, run the **Recursive Self-Improvement (RSI) Compiler** t
 4. **Harness Generation:** Compile all active records into `compiled/harness-vN.json`, separating:
    * **Hard Assertions:** Deterministic checks (schemas, linters, security rules) derived from `core-invariants.yaml` and `weight: 5` entries.
    * **Weighted Rubrics:** Scored evaluation criteria (1–5 scale) derived from `weight: 1–4` entries.
-5. **Regression Check:** Validate `harness-vN.json` against `golden-suite/` to confirm new rules do not break established baseline behaviors.
+5. **Regression Check:** Validate `harness-vN.json` against `regression-fixtures/` to confirm new rules do not break established baseline behaviors.
 
 ### Step 4: Execute the Inner Loop in an Ephemeral Sandbox
 1. Provision an isolated, stateless runtime environment (e.g., an ephemeral container, isolated worker, or temporary Git worktree) containing only the input payload and `compiled/harness-vN.json`.

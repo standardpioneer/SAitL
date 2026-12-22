@@ -72,7 +72,7 @@ SAitL specifications are intentionally layered so universal mechanics stay clean
 | **Resource-Gap Escalation** | A structured halt triggered when SAitL cannot start or test a cycle because HITL-expected files, data, credentials, or test resources are missing—routing an actionable request back to the HITL via the Companion App / notification channel. |
 | **Cross-Model Code Review** | The Supervising Agent requires a lightweight code review by a **different model** from the one that generated the code. |
 | **Injectable RSI Pass** | Practical, cycle-level Recursive Self-Improvement running *between* Cycle *N* and Cycle *N+1*. Grades persisted Cycle Data strictly against declared **SAitL Intent** (never inventing unstated goals) and proposes targeted updates to skills, prompts, or code. |
-| **Golden Suite (Regression Test Inputs)** | *(Origin: `.agents/rules/SAitL_architecture.md`.)* Representative input payloads and test resources curated to verify that new Intent additions or RSI mutations do not break established baseline behaviors. |
+| **Regression Fixtures** | Representative input payloads and test resources used to check that changes do not break established behavior. |
 
 ### 2.2 Terms Under Active Definition `[Draft — Needs Definition]`
 
@@ -121,7 +121,7 @@ Proposes a file-based specification structure, dual-mode runtime telemetry, and 
 1. **Specification & Intent Store (Supervising Agent Git Repo):**
    - `supervising-agent/core-invariants.yaml` — Hard binary circuit breakers (e.g., max 5 non-negotiable rules).
    - `supervising-agent/entries/` — Append-only atomic intent, failure-mode, and negative-pattern records with structured YAML frontmatter (`id`, `type`, `layer`, `weight`, `status`, `supersedes`).
-   - `supervising-agent/golden-suite/` — Curated regression test inputs and test resources.
+   - `supervising-agent/regression-fixtures/` — Representative regression test inputs and test resources.
    - `supervising-agent/compiled/` — Generated execution and evaluation harnesses (`harness-vN.json`) compiled from active entries.
    - Skill stack files: `SAitL Universal Skill`, `SAitL Corporate Standard Addendum`, and `SAitL Specific Addendum`.
 2. **Runtime Cycle Telemetry (Dual-Mode):**
@@ -159,7 +159,7 @@ Because thinking in declarative Intents/OKRs is unnatural for most humans (espec
 4. **Dual Ingress Rule:** Intent entries may originate from either **SAitL Desktop** or the **SAitL Companion App** (e.g., `[FIX THE SYSTEM HERE]` review notes), but *both* channels write exclusively through the Supervising Agent’s intent ingestion pipeline.
 
 ### 4.3 Pre-Flight Resource Check & Resource-Gap Escalation `[Settled]`
-1. Before executing an Inner-Loop task or regression test, verify that all HITL-supplied prerequisites (input files, seed data, credentials, or test resources) are present in **SAitL Managed Services** or `golden-suite/`.
+1. Before executing an Inner-Loop task or regression test, verify that all HITL-supplied prerequisites (input files, seed data, credentials, or test resources) are present in **SAitL Managed Services** or `regression-fixtures/`.
 2. If required human-provided resources are missing, **do not burn retry tokens**. Immediately trigger a **Resource-Gap Escalation**:
    - Record the specific missing inputs and why they block the cycle.
    - Surface an actionable request to the HITL via the **SAitL Companion App** (and configured notification channel—e.g., daily digest vs. urgent push/SMS—governed by the **SAitL Cycle Decision Policy**).
@@ -171,7 +171,7 @@ Because thinking in declarative Intents/OKRs is unnatural for most humans (espec
 2. **Cross-Model Code Review:** Before deploying/running newly generated or modified Sub-Agent or Companion App code, run a lightweight automated code review using a **different LLM model** than the authoring model.
 3. **Dispatch Sub-Agents:** Generate a `Cycle Correlation Key` and invoke headless **SAitL Sub-Agents** against **SAitL Managed Services**.
 4. **Collect Telemetry:** Each Sub-Agent persists its own cycle + git metadata in its DO and returns a **Cycle Telemetry Return** payload to the Supervising Agent upon completion.
-5. **Evaluate & Decide:** Grade outputs against Hard Assertions (`core-invariants.yaml` + blocking intents) and multi-factor intent rubrics, apply the **SAitL Cycle Decision Policy**, and run **Golden Suite** regression checks against all previously satisfied intents.
+5. **Evaluate & Decide:** Grade outputs against Hard Assertions (`core-invariants.yaml` + blocking intents) and multi-factor intent rubrics, apply the **SAitL Cycle Decision Policy**, and run regression tests against all previously satisfied intents using representative fixtures.
 
 ### 4.5 Injectable RSI Pass (Between Cycles) `[Settled]`
 1. **Trigger:** Runs *between* Cycle *N* completion and Cycle *N+1* initiation (e.g., between scheduled runs or between interactive desktop turns).
@@ -237,11 +237,11 @@ This seed is structured to decompose cleanly into modular `SKILL.md` files:
 | :--- | :--- | :--- |
 | **Universal** | `SAitL-bootstrap` | Stand up a working **SAitL Hello World Configuration**; run the **Progressive Intent Loop** (0%→100% intent). |
 | **Universal** | `SAitL-intent-coach` | Ingest intent from **SAitL Desktop** or **SAitL Companion App**; run the **What-Not-How Guard**; maintain `supervising-agent/entries/` and `core-invariants.yaml`. |
-| **Universal** | `SAitL-supervising-agent` | Compile active intents + addenda into Design Doc, Sub-Agent specs/code, and test harnesses; enforce **Cross-Model Code Review** and **Decision Model** pre-routing; run **Golden Suite** regression tests. |
+| **Universal** | `SAitL-supervising-agent` | Compile active intents + addenda into Design Doc, Sub-Agent specs/code, and test harnesses; enforce **Cross-Model Code Review** and **Decision Model** pre-routing; run regression tests against representative fixtures. |
 | **Universal** | `SAitL-sub-agent` | Scaffold and run headless, non-RSI **SAitL Sub-Agents** with private DO SQLite cycle/git logging, external **SAitL Managed Services** I/O, and **Cycle Telemetry Return**. |
 | **Universal** | `SAitL-companion-app` | Define the RBAC CRUD + HITL review + `[FIX THE SYSTEM HERE]` intent-ingress + **Resource-Gap Escalation** contract (UI framework & scaffold supplied by Corporate Standard Addendum). |
 | **Universal** | `SAitL-rsi-cycle` | Execute **Injectable RSI Passes** between Cycle *N* and Cycle *N+1* strictly bounded to declared **SAitL Intent**; integrate with the pluggable **SAitL Cycle Decision Policy**. |
 | **Universal** | `SAitL-hitl-guide` | Human-facing skill/guide teaching HITL Operators and Admins how to author Intent (OKR mindset), respond to Resource-Gap Escalations, and steer the Progressive Intent Loop. |
 | **Universal** | `SAitL-portability` *(stub/pluggable)* | Interface contract for **SAitL Portability Handoff (`Desktop ↔ CFOS`)**; fleshed out through empirical iteration. |
 | **Corporate Addendum** | `SAitL-corp-standards` | Organization defaults (e.g., Solid/Lit web components, no React; `datafundamentals/dF` `df-bucket-locator` Companion App scaffold; preferred LLM/Decision Model providers; notification backends). |
-| **Specific Addendum** | `SAitL-instance-<name>` | Use-case-specific intents, domain heuristics, and Golden Suite resources (e.g., `SAitL-instance-hourly-logger`, `SAitL-instance-video-pipeline`). |
+| **Specific Addendum** | `SAitL-instance-<name>` | Use-case-specific intents, domain heuristics, and regression fixtures (e.g., `SAitL-instance-hourly-logger`, `SAitL-instance-video-pipeline`). |
