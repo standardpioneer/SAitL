@@ -20,6 +20,12 @@ What vs How can be a long discussion. [Let's take that elsewhere.](docs/WHAT_v_H
 
 The SAitL UI won't allow you to input how-to terminology.
 
+## How We Phase Our Work:
+
+- Phase 1 is a setup - do once only, for any new complex [team of] agents
+- Then we loop through Phase 2-5 any time we change our understanding of the scope of work
+- Phase 6 is the system when running unattended.
+
 ## The 6 phases of Supervising Agent usage:
 
   Let's start with the finished result, then un-wind each phase and what it does.
