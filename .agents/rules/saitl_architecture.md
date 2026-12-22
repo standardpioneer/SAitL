@@ -10,6 +10,10 @@ SAitL keeps intent, workflow design, and supervision distinct:
 
 The intent collection, workflow, and run records must support version references: a workflow identifies the intent version it was designed against, and a run identifies the workflow and intent versions used. The versioning mechanism and graph schema remain to be designed.
 
+## Operational Boundary
+
+Do not use SAitL for life-critical systems or systems with zero failure tolerance.
+
 ## Phase 1 Companion App Source
 
 - Use the latest published default-branch revision of [dF4cf](https://github.com/datafundamentals/dF4cf) when creating a Companion App. Record the exact source commit with the new instance. If the published revision cannot be obtained, report the failure rather than silently using an older copy.
