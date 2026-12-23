@@ -4,11 +4,22 @@
 
 SAitL keeps intent, workflow design, and supervision distinct:
 
-- **Intent collection:** The Companion App Admin panel is the only place to create or update intents. Each creation or update is reviewed for declarative "what", rather than implementation "how", before acceptance. Accepted intents are stored in Cloudflare D1 and made available to the Workflow Orchestrator and Supervising Agent. Intent changes flow one way from the Admin panel; neither agent directly changes accepted intents.
+- **Intent collection:** The Companion App Admin panel is the only place to create or update intents. Each creation or update is reviewed for declarative "what", rather than implementation "how", before acceptance. Accepted intents are stored in Cloudflare D1 and made available to the Workflow Orchestrator and Supervising Agent. Changes to accepted intents flow one way from the Admin panel; neither agent directly changes them. Agents may add findings, which are not accepted intents (see Findings).
 - **Workflow Orchestrator:** An independently developed capability that reads accepted intents and designs or revises a workflow. It produces both a machine-readable workflow graph and a graphical view of the same workflow. The graphical view may simplify the graph for readability. It may propose intent clarifications, but accepted intent changes go through the Admin panel.
 - **Supervising Agent:** Reads the intent collection and the workflow as distinct inputs. Its primary responsibility is to evaluate every workflow run against every intent in the version used for that run, then handle failures and operational housekeeping. It does not own the intent collection or design the workflow.
 
 The intent collection, workflow, and run records must support version references: a workflow identifies the intent version it was designed against, and a run identifies the workflow and intent versions used. The versioning mechanism and graph schema remain to be designed.
+
+## Findings: What Real Runs Teach
+
+A finding is something that should be true and is not yet assured, learned from a real run: a stall, a broken intent, or an expected result that never arrived. To keep one list for the Admin, a finding is written as an intent whose statement begins `Finding. Please resolve:`. The record format is in [docs/INTENT_FORMAT.md](../../docs/INTENT_FORMAT.md).
+
+- An intent is `active`, `waiting`, or `retired`. A finding arrives as `waiting`: visible in the Admin panel, but binding no run.
+- The Supervising Agent writes findings; a person may also write one by hand. A stalled run may be unable to report itself, so something separate from the run must notice a missing result.
+- Every real stall is recorded. Repeats are counted on the existing finding rather than added again.
+- The Workflow Orchestrator may resolve a finding unattended only by revising the workflow under the accepted intents, with every regression test passing, including a new one built from the real case. It then retires the finding with a note of what it did.
+- Anything that needs a new or changed intent waits for the Admin. Unanswered findings change no accepted intent.
+- When intents conflict, avoiding unrecoverable failure outranks running unattended: stop at that step and call the Admin, while unaffected work continues.
 
 ## Operational Boundary
 

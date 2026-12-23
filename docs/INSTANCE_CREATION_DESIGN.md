@@ -1,6 +1,6 @@
 # Design: Creating a Companion App Instance
 
-**Status:** built as [create-instance.ts](../.agents/skills/saitl-setup/scripts/create-instance.ts). Run for real with local storage only; the Cloudflare steps have been tested only against stand-ins.
+**Status:** built as [create-instance.ts](../.agents/skills/saitl-setup/scripts/create-instance.ts). Run for real with local storage, and once with remote Cloudflare storage (the `my-abc` instance). Deployment and re-creating a remote instance have not been run.
 
 ## Goal
 
@@ -98,14 +98,13 @@ The script knows nothing about the app's code. It relies only on these, so the t
 | `pnpm build` | Yes |
 | `db:migrate` and `preflight` in the API Worker | Yes |
 | `pnpm test:unit`, without browser tests | Yes |
-| `pnpm smoke`: starts the app, runs the create-to-delete checks, stops it | Yes, tried with local storage only |
+| `pnpm smoke`: starts the app, runs the create-to-delete checks, stops it | Yes, tried with local and remote storage |
 
 The smoke test belongs to the template because only the template knows its own routes. When the Admin tab arrives, it extends the same test. With remote storage it allows up to 90 seconds for KV, which can serve an old value after a change.
 
-## Before the first run with Cloudflare
+## Before running with Cloudflare
 
-1. **Commit and push the R2 change in dF4cf.** `preflight` looked for the bucket in a list that returns only its first page.
-2. Cloudflare prerequisites A and B in the [checklist](CLOUDFLARE_PREREQUISITES.md) must be met.
+Cloudflare prerequisites A and B in the [checklist](CLOUDFLARE_PREREQUISITES.md) must be met.
 
 ## Tests
 
