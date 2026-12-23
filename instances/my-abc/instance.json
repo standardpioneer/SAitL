@@ -6,7 +6,7 @@
   "storage": "remote",
   "template": {
     "repository": "https://github.com/datafundamentals/dF4cf.git",
-    "commit": "de62d53348cd4ed48f315420ec67477eb0aa5c29"
+    "commit": "ba60e007bfa7ce973800bcd1bc514de9c92a0429"
   },
   "createdAt": "2026-12-23T11:58:35.472Z",
   "resources": {
