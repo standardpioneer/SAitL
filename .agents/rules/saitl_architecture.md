@@ -17,7 +17,7 @@ Do not use SAitL for life-critical systems or systems with zero failure toleranc
 ## Phase 1 Companion App Source
 
 - Use the latest published default-branch revision of [dF4cf](https://github.com/datafundamentals/dF4cf) when creating a Companion App. Record the exact source commit with the new instance. If the published revision cannot be obtained, report the failure rather than silently using an older copy.
-- Create an independent app instance that can evolve and maintain its own Git history. Do not use a live symlink to the dF4cf checkout or automatically pull later upstream changes into an existing instance.
+- Create an independent app instance under `instances/<name>/` that can evolve on its own; its history is kept in the SAitL repository. Do not use a live symlink to the dF4cf checkout or automatically pull later upstream changes into an existing instance.
 - Preserve the pnpm workspace packages, lockfile, and build tooling needed by the app. A smaller export is acceptable only when its required dependencies and tooling have been verified.
 - Configure and verify the instance's own deployment, access, and storage settings before deploying or changing remote resources. Do not reuse the template's existing environment or resources by accident.
 

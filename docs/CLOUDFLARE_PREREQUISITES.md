@@ -26,6 +26,8 @@ A3 and A4 run from inside an instance, so they follow its first `pnpm install`.
 
 ## C. Once per instance
 
+[create-instance.ts](../.agents/skills/saitl-setup/scripts/create-instance.ts) does this section; see the [design](INSTANCE_CREATION_DESIGN.md).
+
 Every instance gets its own resources, named `saitl-<instance>`. An instance name uses lowercase letters, digits and hyphens, at most 40 characters.
 
 | # | Requirement | Who | Command |

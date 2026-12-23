@@ -13,6 +13,26 @@ description: Draft skill for setting up a SAitL process, Companion App, services
 
 Follow the [SAitL architecture](../../rules/saitl_architecture.md), including its Companion App source requirements.
 
+## Create the Companion App
+
+[`scripts/create-instance.ts`](scripts/create-instance.ts) does this part. Run it from the repository root; do not repeat its steps by hand. Behavior and failure handling: [instance creation design](../../../docs/INSTANCE_CREATION_DESIGN.md).
+
+1. Check [prerequisites A and B](../../../docs/CLOUDFLARE_PREREQUISITES.md). If Wrangler is not signed in, the user signs in; never ask for credentials.
+2. Get the instance name and the approved users' email addresses.
+3. Show the plan, and confirm the name with the user:
+
+   ```bash
+   node .agents/skills/saitl-setup/scripts/create-instance.ts <name> --user <email> --dry-run
+   ```
+
+4. Run the same command without `--dry-run`. It creates D1, R2 and KV on Cloudflare unless `--storage local` is given.
+5. If it stops, report what it said. After the problem is fixed, run the same command again. Do not delete resources or edit `instance.json` to get past it.
+6. Start the app as the script reports, confirm the page answers, and give the user the address.
+
+`--recreate` replaces `instances/<name>/app/`. Use it only when the user asks, and `--discard-changes` only after they agree to lose the work.
+
+This covers only the Companion App. The Supervisor, Admin panel and deployment do not exist yet.
+
 ## Initial Requirements
 
 - Start with a process name and the configuration needed for setup. Allow little or no business intent at this stage; do not invent missing intent.
