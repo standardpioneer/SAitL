@@ -1,0 +1,21 @@
+{
+  "name": "@df/companion-api-worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "dev": "node ../../../tools/deploy-scripts/src/run-companion-app-worker.ts api dev",
+    "preflight": "node ../../../tools/deploy-scripts/src/run-companion-app-worker.ts preflight",
+    "db:migrate": "node ../../../tools/deploy-scripts/src/run-companion-app-worker.ts migrate",
+    "deploy": "node ../../../tools/deploy-scripts/src/run-companion-app-worker.ts deploy api",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "typegen": "node ../../../tools/deploy-scripts/src/run-companion-app-worker.ts api typegen"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4",
+    "wrangler": "4.128.0"
+  }
+}

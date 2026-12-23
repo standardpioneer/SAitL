@@ -1,0 +1,22 @@
+{
+  "name": "@df/companion-auth-worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "dev": "node ../../../tools/deploy-scripts/src/run-companion-app-worker.ts auth dev",
+    "deploy": "node ../../../tools/deploy-scripts/src/run-companion-app-worker.ts deploy auth",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "typegen": "node ../../../tools/deploy-scripts/src/run-companion-app-worker.ts auth typegen"
+  },
+  "dependencies": {
+    "@df/types": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4",
+    "wrangler": "^4.0.0"
+  }
+}

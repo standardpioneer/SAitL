@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "name": "my-abc",
+  "resourceName": "saitl-my-abc",
+  "slot": 1,
+  "storage": "remote",
+  "template": {
+    "repository": "https://github.com/datafundamentals/dF4cf.git",
+    "commit": "f8b6552e99f662ee15d77fa4c71b847338d8b622"
+  },
+  "createdAt": "2026-12-23T11:58:35.472Z",
+  "resources": {
+    "d1": {
+      "state": "created",
+      "id": "b6a7d4d3-9037-4edd-988e-00a4f08a0556"
+    },
+    "r2": {
+      "state": "created",
+      "id": "saitl-my-abc"
+    },
+    "kv": {
+      "state": "created",
+      "id": "acdc39535b8a4671b835c90d834de3b7"
+    }
+  },
+  "migrations": {
+    "0001_initial.sql": "5b9f59ddfc50dc6b47cb5f89b66f1f0f54c486910a3f0c78d8c60885ada78174",
+    "0002_example_sql_crud.sql": "990353b77e0b5639a98559a27ec73d47a057066569159d97fa9569f1581ca71d"
+  },
+  "done": {
+    "copy": true,
+    "verified": true,
+    "local": true
+  },
+  "accountId": "b22fa15694f8fbaa0d46ac881d00f486"
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "name": "saitl-my-abc",
+  "storage": "remote",
+  "accountId": "b22fa15694f8fbaa0d46ac881d00f486",
+  "d1DatabaseId": "b6a7d4d3-9037-4edd-988e-00a4f08a0556",
+  "kvNamespaceId": "acdc39535b8a4671b835c90d834de3b7",
+  "ports": {
+    "app": 4188,
+    "auth": 8797,
+    "api": 8798
+  },
+  "deployment": {
+    "siteOrigin": "https://example.com",
+    "zoneName": "example.com",
+    "accessAudience": "000000000000000000000000000000000000000000000000000000000000f001"
+  }
+}

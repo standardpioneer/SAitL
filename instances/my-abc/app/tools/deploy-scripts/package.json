@@ -1,0 +1,14 @@
+{
+  "name": "@df/deploy-scripts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "copy-bundle": "node src/copy-app-bundle.mjs",
+    "test": "vitest run companion-app-tests",
+    "build": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  }
+}

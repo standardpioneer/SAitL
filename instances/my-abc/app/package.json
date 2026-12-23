@@ -1,0 +1,52 @@
+{
+  "name": "df-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.2",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/workers/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "pnpm run test:clean-ports && turbo run test",
+    "test:unit": "turbo run test --filter=!./apps/*",
+    "test:clean-ports": "node tools/test-utils/src/clean-test-ports.mjs",
+    "test:integration": "playwright test",
+    "smoke": "node tools/deploy-scripts/src/smoke-companion-app.ts",
+    "clean": "turbo run clean && pnpm -r exec rimraf node_modules dist .turbo",
+    "deploy:copy-bundle": "node tools/deploy-scripts/src/copy-app-bundle.mjs",
+    "bundle:release": "node tools/deploy-scripts/src/bundle-release.mjs",
+    "validate:companion-app-profile": "node tools/deploy-scripts/src/run-companion-app-worker.ts --validate",
+    "deploy:companion-app-workers": "node tools/deploy-scripts/src/run-companion-app-worker.ts deploy all"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.36.0",
+    "@rollup/plugin-node-resolve": "^15.3.1",
+    "@rollup/plugin-replace": "^5.0.7",
+    "@rollup/plugin-terser": "^0.4.4",
+    "@vitest/coverage-v8": "^3.2.4",
+    "@vitest/ui": "^3.2.4",
+    "eslint": "^9.35.0",
+    "happy-dom": "20.0.1",
+    "playwright": "1.55.1",
+    "prettier": "^3.6.2",
+    "rimraf": "^6.0.1",
+    "rollup": "^4.52.4",
+    "rollup-plugin-summary": "^2.0.1",
+    "rollup-plugin-visualizer": "^6.0.5",
+    "turbo": "^2.5.6",
+    "typescript": "^5.9.2",
+    "typescript-eslint": "^8.44.0",
+    "vitest": "^3.2.4"
+  },
+  "overrides": {
+    "lit": "^3.3.1"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

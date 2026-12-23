@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "my-abc",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "instances/my-abc/app", "dev"],
+      "port": 4188
+    }
+  ]
+}

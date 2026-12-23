@@ -1,0 +1,56 @@
+{
+  "name": "@df/ui-lit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js",
+    "./df-standard-pioneer-auth-wrapper": "./dist/df-standard-pioneer-auth-wrapper.js",
+    "./df-standard-pioneer-auth-wrapper.js": "./dist/df-standard-pioneer-auth-wrapper.js",
+    "./df-segmented-button": "./dist/df-segmented-button.js",
+    "./df-segmented-button.js": "./dist/df-segmented-button.js",
+    "./segmented-button": "./dist/df-segmented-button.js",
+    "./df-upload-link": "./dist/df-upload-link.js",
+    "./df-upload-link.js": "./dist/df-upload-link.js",
+    "./df-upload-link-store": "./dist/df-upload-link-store.js",
+    "./df-upload-link-store.js": "./dist/df-upload-link-store.js",
+    "./df-example-sql-crud": "./dist/df-example-sql-crud.js",
+    "./df-example-sql-crud.js": "./dist/df-example-sql-crud.js",
+    "./df-example-sql-crud-form": "./dist/df-example-sql-crud-form.js",
+    "./df-example-sql-crud-form.js": "./dist/df-example-sql-crud-form.js",
+    "./df-example-sql-crud-list": "./dist/df-example-sql-crud-list.js",
+    "./df-example-sql-crud-list.js": "./dist/df-example-sql-crud-list.js",
+    "./df-example-kv-crud": "./dist/df-example-kv-crud.js",
+    "./df-example-kv-crud.js": "./dist/df-example-kv-crud.js",
+    "./df-example-kv-crud-form": "./dist/df-example-kv-crud-form.js",
+    "./df-example-kv-crud-form.js": "./dist/df-example-kv-crud-form.js",
+    "./df-example-kv-crud-list": "./dist/df-example-kv-crud-list.js",
+    "./df-example-kv-crud-list.js": "./dist/df-example-kv-crud-list.js",
+    "./df-example-storage-crd": "./dist/df-example-storage-crd.js",
+    "./df-example-storage-crd.js": "./dist/df-example-storage-crd.js",
+    "./df-example-storage-crd-list": "./dist/df-example-storage-crd-list.js",
+    "./df-example-storage-crd-list.js": "./dist/df-example-storage-crd-list.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && rollup -c",
+    "build:watch": "tsc -p tsconfig.json --watch",
+    "build:rollup": "pnpm run build",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@df/state": "workspace:*",
+    "@df/types": "workspace:*",
+    "@lit-labs/signals": "^0.1.0",
+    "@material/web": "2.4.0",
+    "lit": "^3.3.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2"
+  }
+}
