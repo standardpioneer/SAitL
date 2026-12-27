@@ -108,7 +108,12 @@ beforeEach(() => {
     chmodSync(join(sandbox, 'bin', name), 0o755);
   }
   write('cloud.json', {calls: [], accounts: [{id: account, name: 'Mine'}], d1: [], r2: [], kv: []});
-  write('template/companion.config.json', {schemaVersion: 2, name: 'companion-app', storage: 'local'});
+  write('template/companion.config.json', {
+    schemaVersion: 2,
+    name: 'companion-app',
+    storage: 'local',
+    deployment: {siteOrigin: 'https://example.com', zoneName: 'example.com', accessAudience: '0'},
+  });
   write('template/package.json', {scripts: {build: '', 'test:unit': '', smoke: ''}});
   write('template/services/workers/companion-api/package.json', {scripts: {'db:migrate': '', preflight: ''}});
   write('template/services/workers/companion-api/migrations/0001.sql', 'create table a(b);');
@@ -134,6 +139,14 @@ describe('create', () => {
 
     succeeds(script(create.slice(0, 1)));
     assert.equal(calls('smoke').length, 1, 'a finished instance is left alone');
+  });
+
+  it('gives sp- instances an address, and others none', () => {
+    succeeds(script(['sp-x', '--user', 'one@foo.test', '--storage', 'local']));
+    succeeds(script([...create, '--storage', 'local']));
+    assert.equal(json('root/instances/sp-x/app/companion.config.json').deployment.siteOrigin,
+      'https://sp-x.standardpioneer.com');
+    assert.equal(json(`${app}/companion.config.json`).deployment.zoneName, 'example.com');
   });
 
   it('gives each instance its own ports', () => {
@@ -229,6 +242,14 @@ describe('recreate', () => {
     assert.equal(calls('exec wrangler d1 create').length, 1);
     assert.ok(!there('root/instances/my-abc/.app-new'));
     assert.ok(!there('root/instances/my-abc/.app-old'));
+  });
+
+  it('keeps an address chosen for the instance', () => {
+    const settings = json(`${app}/companion.config.json`);
+    settings.deployment = {siteOrigin: 'https://app.foo.test', zoneName: 'foo.test', accessAudience: '1'};
+    write(`${app}/companion.config.json`, settings);
+    succeeds(script(recreate));
+    assert.deepEqual(json(`${app}/companion.config.json`).deployment, settings.deployment);
   });
 
   it('refuses to lose uncommitted work unless told to', () => {

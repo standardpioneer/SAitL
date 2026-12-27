@@ -31,7 +31,15 @@ Follow the [SAitL architecture](../../rules/saitl_architecture.md), including it
 
 `--recreate` replaces `instances/<name>/app/`. Use it only when the user asks, and `--discard-changes` only after they agree to lose the work.
 
-This covers only the Companion App. The Supervisor, Admin panel and deployment do not exist yet.
+This covers only the Companion App. The Supervisor does not exist yet.
+
+Creating an instance does not publish it. `sp-*` instances get the address `https://<name>.standardpioneer.com`; other names get none. To publish one, run in its `app/` folder, only when the user asks:
+
+```bash
+pnpm deploy:companion-app --apply-migrations
+```
+
+It needs an API token for Cloudflare Access in `~/.config/companion-app/.env`; the command explains how to make one. The user creates and saves the token. Do not ask them to paste it into the chat, and do not read that file.
 
 ## Initial Requirements
 

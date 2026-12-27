@@ -6,7 +6,9 @@
 
 Give a name and a few settings; get a Companion App that runs on your computer and reads and writes its own D1, R2 and KV on Cloudflare.
 
-Out of scope: deployment, the Admin tab, the Supervisor, and removing an instance.
+Out of scope: the Admin tab, the Supervisor, and removing an instance.
+
+Deployment is a separate command in the instance's app, `deploy:companion-app`, taken from dF4cf. The script only chooses the address: `sp-*` instances are published under `standardpioneer.com`, and other names get no address unless one is set in `app/companion.config.json`, which re-creating the instance keeps.
 
 ## Command
 

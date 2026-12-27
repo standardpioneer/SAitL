@@ -34,6 +34,11 @@ const notCopied = ['.git', '.vscode', 'WHAT_THIS_FOLDER_IS.md', 'README.md'];
 const basePorts = {app: 4178, auth: 8787, api: 8788};
 const apiWorker = 'services/workers/companion-api';
 const apiPackage = '@df/companion-api-worker';
+/**
+ * The domain that instances of each name prefix are published under. A name that matches none
+ * keeps the template's placeholder, which the deploy command refuses.
+ */
+const deploymentZones: Record<string, string> = {'sp-': 'standardpioneer.com'};
 
 const usage = `Usage:
   node ${relative(process.cwd(), fileURLToPath(import.meta.url))} <name> --user <email> [options]
@@ -296,8 +301,29 @@ function copyTemplate(from: string, to: string): void {
   });
 }
 
+interface Deployment {
+  siteOrigin: string;
+  zoneName: string;
+  accessAudience: string;
+}
+
+/** An address already chosen for the instance wins over the one its name suggests. */
+function deploymentFor(name: string, template?: Deployment, current?: Deployment): Deployment | undefined {
+  if (current && current.zoneName !== 'example.com') return current;
+  const prefix = Object.keys(deploymentZones).find((start) => name.startsWith(start));
+  if (!prefix || !template) return template;
+  const zoneName = deploymentZones[prefix];
+  return {...template, siteOrigin: `https://${name}.${zoneName}`, zoneName};
+}
+
 /** Writes the instance's settings, leaving every other template setting as it is. */
-function configure(app: string, instance: Instance, users: Users, storage: 'local' | 'remote'): void {
+function configure(
+  app: string,
+  instance: Instance,
+  users: Users,
+  storage: 'local' | 'remote',
+  current?: Deployment
+): void {
   const path = join(app, 'companion.config.json');
   const settings = readJson<Record<string, unknown>>(path);
   settings.name = instance.resourceName;
@@ -306,6 +332,8 @@ function configure(app: string, instance: Instance, users: Users, storage: 'loca
   if (instance.accountId) settings.accountId = instance.accountId;
   if (instance.resources.d1?.id) settings.d1DatabaseId = instance.resources.d1.id;
   if (instance.resources.kv?.id) settings.kvNamespaceId = instance.resources.kv.id;
+  const deployment = settings.deployment as Deployment | undefined;
+  settings.deployment = deploymentFor(instance.name, deployment, current ?? deployment);
   writeJson(path, settings);
   writeJson(join(app, 'companion.users.json'), users);
 }
@@ -450,6 +478,19 @@ function connectAndVerify(instance: Instance, users: Users): void {
   save(instance);
 }
 
+/** How to publish it, if it has an address to publish to. */
+function publishing(name: string, app: string): string {
+  const {deployment} = readJson<{deployment?: Deployment}>(join(app, 'companion.config.json'));
+  if (!deployment || deployment.zoneName === 'example.com') {
+    return `\n'${name}' has no web address, so it cannot be deployed.\n`;
+  }
+  return `
+Publish it to ${deployment.siteOrigin} when you are ready:
+  cd ${app}
+  pnpm deploy:companion-app --apply-migrations
+`;
+}
+
 function report(instance: Instance): void {
   const {app} = paths(instance.name);
   const where = instance.storage === 'remote'
@@ -461,7 +502,7 @@ Start it:
   cd ${app}
   pnpm dev
 Then open http://localhost:${portsOfSlot(instance.slot).app}
-
+${publishing(instance.name, app)}
 Nothing has been added to Git.`);
 }
 
@@ -607,7 +648,9 @@ async function recreate(name: string): Promise<void> {
           `${conflicts.map(([file]) => file).join(', ')}. app/ was left as it was.`);
       }
     }
-    configure(next, instance, users, 'local');
+    const kept = join(app, 'companion.config.json');
+    configure(next, instance, users, 'local',
+      existsSync(kept) ? readJson<{deployment?: Deployment}>(kept).deployment : undefined);
     prove(next);
     // pnpm writes absolute paths under node_modules, so install again after the move.
     removeInstalled(next);

@@ -11,8 +11,8 @@
     "api": 8828
   },
   "deployment": {
-    "siteOrigin": "https://example.com",
-    "zoneName": "example.com",
+    "siteOrigin": "https://sp-sales.standardpioneer.com",
+    "zoneName": "standardpioneer.com",
     "accessAudience": "000000000000000000000000000000000000000000000000000000000000f001"
   }
 }
