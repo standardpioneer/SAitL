@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "name": "saitl-sp-marketing",
+  "storage": "remote",
+  "accountId": "b22fa15694f8fbaa0d46ac881d00f486",
+  "d1DatabaseId": "5b86e62e-6259-456f-884f-49cf5b6c6eca",
+  "kvNamespaceId": "c69054fd87d5475fa9514213a861dbf1",
+  "ports": {
+    "app": 4208,
+    "auth": 8817,
+    "api": 8818
+  },
+  "deployment": {
+    "siteOrigin": "https://example.com",
+    "zoneName": "example.com",
+    "accessAudience": "000000000000000000000000000000000000000000000000000000000000f001"
+  }
+}
