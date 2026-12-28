@@ -1,12 +1,12 @@
 # Design: Creating a Companion App Instance
 
-**Status:** built as [create-instance.ts](../.agents/skills/saitl-setup/scripts/create-instance.ts). Run for real with local storage, and once with remote Cloudflare storage (the `my-abc` instance). Deployment and re-creating a remote instance have not been run.
+**Status:** built as [create-instance.ts](../.agents/skills/saitl-setup/scripts/create-instance.ts). Run for real with local and remote storage, including re-creating remote instances. Three instances (`sp-finance`, `sp-marketing`, `sp-sales`) have been deployed.
 
 ## Goal
 
 Give a name and a few settings; get a Companion App that runs on your computer and reads and writes its own D1, R2 and KV on Cloudflare.
 
-Out of scope: the Admin tab, the Supervisor, and removing an instance.
+Out of scope: the Supervisor, and removing an instance.
 
 Deployment is a separate command in the instance's app, `deploy:companion-app`, taken from dF4cf. The script only chooses the address: `sp-*` instances are published under `standardpioneer.com`, and other names get no address unless one is set in `app/companion.config.json`, which re-creating the instance keeps.
 
@@ -41,7 +41,7 @@ Settings stay where the app reads them: `app/companion.config.json` and `app/com
 | Item | Value |
 |---|---|
 | D1 database, R2 bucket, KV namespace | `saitl-my-abc` |
-| Workers, when deployed | `saitl-my-abc-api`, `saitl-my-abc-auth` |
+| Workers, when deployed | `saitl-my-abc-api`, `saitl-my-abc-auth`, `saitl-my-abc-app` |
 | Ports (app, auth, API) | Slot *n*: 4178, 8787, 8788, each plus 10*n*. Instances start at slot 1; slot 0 is dF4cf itself. |
 
 ## Steps
@@ -102,7 +102,7 @@ The script knows nothing about the app's code. It relies only on these, so the t
 | `pnpm test:unit`, without browser tests | Yes |
 | `pnpm smoke`: starts the app, runs the create-to-delete checks, stops it | Yes, tried with local and remote storage |
 
-The smoke test belongs to the template because only the template knows its own routes. When the Admin tab arrives, it extends the same test. With remote storage it allows up to 90 seconds for KV, which can serve an old value after a change.
+The smoke test belongs to the template because only the template knows its own routes. It also adds, edits, retires and restores an intent. With remote storage it allows up to 90 seconds for KV, which can serve an old value after a change.
 
 ## Before running with Cloudflare
 

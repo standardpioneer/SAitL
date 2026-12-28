@@ -1,10 +1,10 @@
 # Cloudflare Prerequisites for Phase 1
 
-**Status: Draft.** Not yet tested end to end.
+**Status:** used to create and deploy the `sp-*` instances (December 2026). Not yet tried on a new computer or a new Cloudflare account.
 
 The one list of Cloudflare setup needed for a SAitL instance. Work top to bottom: A and B are done once, C once per instance, D only when deploying.
 
-**Scope now:** the Companion App runs locally and uses remote D1, R2 and KV. Deployment (D) comes later.
+An instance runs on your computer using remote D1, R2 and KV, and can then be deployed to its own web address.
 
 ## A. Once per computer
 
@@ -52,30 +52,39 @@ Remote resources hold real data: local test writes change it, and usage can be b
 
 ## D. Only when deploying
 
+Once per account:
+
 | # | Requirement | Who |
 |---|---|---|
-| D1 | A domain active on Cloudflare | You |
-| D2 | Zero Trust enabled on the account | You |
-| D3 | A self-hosted Access application for the app's hostname | To be decided |
-| D4 | An Allow policy listing the approved users (Access denies by default) | To be decided |
-| D5 | The application's audience (AUD) tag, recorded in the instance settings | To be decided |
-| D6 | Worker routes on that domain | Script |
+| D1 | The domain is active on Cloudflare, in the same account as the instance | You |
+| D2 | Zero Trust turned on, with a login method (such as one-time PIN) | You |
+| D3 | An API token with `Account > Access: Apps and Policies > Edit`, saved as `CF_ACCESS_API_TOKEN=<token>` in `~/.config/companion-app/.env` | You |
 
-Wrangler does not create Access applications or policies. They are made in the dashboard or through the API, and the API route needs an API token.
+Once per instance, in `instances/<name>/app/`:
+
+| # | Requirement | Who |
+|---|---|---|
+| D4 | A web address. `sp-*` instances get `https://<name>.standardpioneer.com`; for others, set `deployment.siteOrigin` and `zoneName` in `companion.config.json` | Script, or you |
+| D5 | The people who may sign in, in `companion.users.json` | You |
+| D6 | `pnpm deploy:companion-app --apply-migrations` | You |
+
+The deploy command creates or updates the Access application (named `saitl-<instance>`), records its audience tag, publishes the page and both Workers, and fails unless a signed-out visitor is sent to the login page. Access covers `/api/*` and `/cf-auth/_protected/*`; the page is public.
+
+The users file is the source of truth: a deploy replaces the Access policy, so changes made to it in the dashboard are lost. To add or remove someone, edit the file and deploy again.
 
 ## Secrets
 
 | Secret | Needed for | Where it lives |
 |---|---|---|
-| Wrangler login token | A to C | Stored by Wrangler in your home folder |
-| Cloudflare API token | D, only if Access is scripted | To be decided; never in the repository or chat |
+| Wrangler login token | A to D | Stored by Wrangler in your home folder |
+| Cloudflare API token | D | `~/.config/companion-app/.env`, outside every repository; never in chat |
 
-Account IDs and resource IDs are not secrets, but in a public repository anyone can read them.
+Account IDs, resource IDs, domain names and Access audience tags are not secrets, but in a public repository anyone can read them.
 
 ## Not yet confirmed
 
-- That `wrangler login` alone is enough for remote bindings. The Cloudflare pages checked do not say.
 - Whether enabling R2 requires a payment method.
+- The setup of D1 to D3 from scratch; the account used so far already had the domain and Zero Trust.
 
 ## Sources
 

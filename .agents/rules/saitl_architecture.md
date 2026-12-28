@@ -8,7 +8,7 @@ SAitL keeps intent, workflow design, and supervision distinct:
 - **Workflow Orchestrator:** An independently developed capability that reads accepted intents and designs or revises a workflow. It produces both a machine-readable workflow graph and a graphical view of the same workflow. The graphical view may simplify the graph for readability. It may propose intent clarifications, but accepted intent changes go through the Admin panel.
 - **Supervising Agent:** Reads the intent collection and the workflow as distinct inputs. Its primary responsibility is to evaluate every workflow run against every intent in the version used for that run, then handle failures and operational housekeeping. It does not own the intent collection or design the workflow.
 
-The intent collection, workflow, and run records must support version references: a workflow identifies the intent version it was designed against, and a run identifies the workflow and intent versions used. The versioning mechanism and graph schema remain to be designed.
+The intent collection, workflow, and run records must support version references: a workflow identifies the intent version it was designed against, and a run identifies the workflow and intent versions used. The versioning mechanism and graph schema remain to be designed. The Companion App's flow chart is a first, provisional graph that records its intent version; it is not the Workflow Orchestrator.
 
 ## Findings: What Real Runs Teach
 

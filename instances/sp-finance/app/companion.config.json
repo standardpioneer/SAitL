@@ -11,8 +11,8 @@
     "api": 8808
   },
   "deployment": {
-    "siteOrigin": "https://example.com",
-    "zoneName": "example.com",
-    "accessAudience": "000000000000000000000000000000000000000000000000000000000000f001"
+    "siteOrigin": "https://sp-finance.standardpioneer.com",
+    "zoneName": "standardpioneer.com",
+    "accessAudience": "812d526d39699603897c8d5b20efb310632384d02009ed7c574163e571aecd23"
   }
 }

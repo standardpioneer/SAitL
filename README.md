@@ -26,6 +26,10 @@ The SAitL UI won't allow you to input how-to terminology.
 - Then we loop through Phase 2-5 any time we change our understanding of the scope of work
 - Phase 6 is the system when running unattended.
 
+## Where it stands
+
+The phases below describe the goal. As of 2026-12-27, part of Phase 1 is built: each process gets a deployed Companion App with its own data, intent editing and a flow chart. See [Phase 1 status](docs/PHASE_1_STATUS_261227.md) for what is not built.
+
 ## The 6 phases of Supervising Agent usage:
 
   Let's start with the finished result, then un-wind each phase and what it does.

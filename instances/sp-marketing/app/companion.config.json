@@ -11,8 +11,8 @@
     "api": 8818
   },
   "deployment": {
-    "siteOrigin": "https://example.com",
-    "zoneName": "example.com",
-    "accessAudience": "000000000000000000000000000000000000000000000000000000000000f001"
+    "siteOrigin": "https://sp-marketing.standardpioneer.com",
+    "zoneName": "standardpioneer.com",
+    "accessAudience": "1378a20989c7b067973ccc889e205ed8ff5f86a26332116450a90ab5b2cacb7b"
   }
 }

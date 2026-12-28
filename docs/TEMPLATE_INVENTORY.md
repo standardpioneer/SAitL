@@ -1,6 +1,6 @@
 # Companion App Template Inventory
 
-**Status: Draft for review.** What a new instance must set in [dF4cf](https://github.com/datafundamentals/dF4cf). Surveyed at commit `356b30a`; updated for the rename and template fixes on branch `1222nameChanges`.
+**Status:** describes the template at `eea0f88`. What a new instance must set in [dF4cf](https://github.com/datafundamentals/dF4cf). First surveyed at `356b30a`.
 
 Paths are relative to dF4cf.
 
@@ -12,12 +12,12 @@ Nothing is replaced in code. Creation writes two files.
 
 | Setting | Meaning | Source |
 |---|---|---|
-| `name` | Names the D1 database, R2 bucket and KV namespace; Workers are `<name>-api` and `<name>-auth` | `saitl-<instance>` |
+| `name` | Names the D1 database, R2 bucket and KV namespace; Workers are `<name>-api`, `<name>-auth` and, for the page, `<name>-app` | `saitl-<instance>` |
 | `storage` | `local` (simulated) or `remote` (Cloudflare) | Script sets `remote` |
 | `accountId` | Cloudflare account | `wrangler whoami` |
 | `d1DatabaseId`, `kvNamespaceId` | Resource IDs | Created by script |
 | `ports` | App, auth and API ports, different for each instance running at once | Script |
-| `deployment` | Site origin, zone and Access audience | Only when deploying |
+| `deployment` | Site origin, zone and Access audience | Script sets the origin and zone for `sp-*`; the deploy command writes the audience |
 
 `companion.users.json` (ignored by Git): approved users and the local test identity. `companion.users.example.json` is used while it is missing.
 
@@ -27,11 +27,11 @@ In an instance inside SAitL, `companion.config.json` is published with the publi
 
 Internal names are neutral (`companion-app`, `CompanionApp`) and never change per instance.
 
-**Still literal:** the page title (`index.html`, `_bundle/`) and heading (`df-companion-app.ts`) say `Companion App`. Reading them from the settings is not done.
+The app's page title and heading come from `name`, without its `saitl-` prefix. **Still literal:** the embedding pages in `_bundle/` say `Companion App`.
 
 ## 3. Secrets
 
-None found by a pattern search of current files. Git history was not scanned.
+None found by a pattern search of current files. Git history was not scanned. Deploying needs an API token, kept outside the repository (see [prerequisites](CLOUDFLARE_PREREQUISITES.md)).
 
 ## 4. Leave out of an instance
 
@@ -52,5 +52,5 @@ Creation should also fail if a placeholder is found in a new instance's settings
 
 ## 6. Not yet verified
 
-- Remote storage against real Cloudflare resources.
-- Deployment.
+- That someone who is not on the approved list is refused on a deployed app.
+- The static-site embedding route (`_bundle/`).

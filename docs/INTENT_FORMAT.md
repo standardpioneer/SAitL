@@ -1,6 +1,6 @@
 # Intent Format
 
-Status: draft 1. Nothing reads or writes this yet.
+Status: draft 1. The Admin panel reads and writes it, and the flow chart reads the active intents. No Workflow Orchestrator or Supervising Agent does yet. The panel offers three of the six types.
 
 This is the contract between the Companion App Admin panel, which keeps intents, and the Workflow Orchestrator and Supervising Agent, which read them. It defines the data, not the screens or the database tables.
 
