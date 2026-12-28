@@ -1,0 +1,108 @@
+%% sp-sales workflow, from intents version 30. Rare paths are omitted.
+flowchart TD
+  capture["Capture the opportunity"]
+  qualify{{"Score fit"}}
+  judge[/"Judge an unclear lead"/]
+  decline_draft["Draft decline or referral"]
+  decline_ok[/"Approve the decline"/]
+  decline_send["Send the decline"]
+  brief["Prepare the call brief"]
+  call[/"Hold the discovery call"/]
+  rebook_draft["Draft a rebooking note"]
+  rebook_ok[/"Decide on rebooking"/]
+  rebook_send["Send the rebooking note"]
+  extract["Turn notes into requirements"]
+  notes[/"Supply call notes"/]
+  scope["Scope in time blocks"]
+  capacity["Check capacity"]
+  capacity_options["Suggest options for the clash"]
+  capacity_choice[/"Pick an option or turn it down"/]
+  price["Price from the rate card"]
+  exception_ok[/"Decide the pricing exception"/]
+  sow["Draft proposal and SOW"]
+  proposal_ok[/"Approve the proposal"/]
+  proposal_send["Send the proposal"]
+  response{{"Watch for the buyer reply"}}
+  counter["Pair objection with counter-options"]
+  stall_draft["Flag stall and draft follow-up"]
+  stall_ok[/"Decide on the follow-up"/]
+  stall_send["Send the follow-up"]
+  lost["Record why it was lost"]
+  closing["Assemble the closing pack"]
+  terms_ok[/"Approve the contract terms"/]
+  sign["Collect signature, deposit and kickoff date"]
+  chase[/"Unblock a missing item"/]
+  emit["Hand off to delivery and finance"]
+  won["Record why it was won"]
+  watch{{"Watch active engagements"}}
+  expand["Open an extension or change order"]
+  referral_draft["Draft a referral request"]
+  referral_ok[/"Approve the referral request"/]
+  referral_send["Send the referral request"]
+  review["Review the pipeline"]
+  publish["Update dashboard and briefing"]
+  read[/"Clear the approval queue"/]
+  start_capture(["Inquiry, referral or reply arrives"]) --> capture
+  start_watch(["Daily, for active clients"]) --> watch
+  start_review(["Daily, each morning"]) --> review
+  capture --> qualify
+  qualify -->|fit| brief
+  qualify -->|unsure| judge
+  qualify -->|poor fit| decline_draft
+  judge -->|pursue| brief
+  judge -->|decline| decline_draft
+  decline_draft --> decline_ok
+  decline_ok -->|approved| decline_send
+  decline_ok -->|keep lead| brief
+  brief --> call
+  call -->|held| extract
+  call -->|missed| rebook_draft
+  rebook_draft --> rebook_ok
+  rebook_ok -->|approved| rebook_send
+  rebook_ok -->|drop| lost
+  rebook_send --> call
+  extract -->|notes found| scope
+  extract -->|no notes| notes
+  notes --> extract
+  scope --> capacity
+  capacity -->|fits| price
+  capacity -->|over capacity| capacity_options
+  capacity_options --> capacity_choice
+  capacity_choice -->|rescope| scope
+  capacity_choice -->|turn down| decline_draft
+  price -->|standard| sow
+  price -->|exception| exception_ok
+  exception_ok -->|approved| sow
+  exception_ok -->|refused| price
+  sow --> proposal_ok
+  proposal_ok -->|approved| proposal_send
+  proposal_ok -->|changes| scope
+  proposal_ok -->|drop| lost
+  proposal_send --> response
+  response -->|accepted| closing
+  response -->|objection| counter
+  response -->|silent| stall_draft
+  response -->|declined| lost
+  counter --> scope
+  stall_draft --> stall_ok
+  stall_ok -->|approved| stall_send
+  stall_ok -->|close deal| lost
+  stall_send --> response
+  closing --> terms_ok
+  terms_ok -->|approved| sign
+  terms_ok -->|not acceptable| counter
+  sign -->|all complete| emit
+  sign -->|item missing| chase
+  chase -->|resolved| sign
+  chase -->|give up| lost
+  emit -->|received| won
+  watch -->|ending soon| expand
+  watch -->|out of scope| expand
+  watch -->|milestone| referral_draft
+  expand --> scope
+  referral_draft --> referral_ok
+  referral_ok -->|approved| referral_send
+  review --> publish
+  publish --> read
+  classDef you fill:#f6d98f,stroke:#7a5a00,color:#000
+  class judge,decline_ok,call,rebook_ok,notes,capacity_choice,exception_ok,proposal_ok,stall_ok,terms_ok,chase,referral_ok,read you
