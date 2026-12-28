@@ -1,6 +1,6 @@
 # sp-sales workflow, trial 1
 
-A first run of the [Workflow Orchestrator skill](../../../.agents/skills/workflow-orchestrator/SKILL.md) on `sp-sales`. A draft, not yet saved to the deployed app. Format: [WORKFLOW_FORMAT.md](../../../docs/WORKFLOW_FORMAT.md).
+A first run of the [Workflow Orchestrator skill](../../../.agents/skills/workflow-orchestrator/SKILL.md) on `sp-sales`. A draft, saved to the deployed app as version 4. Format: [WORKFLOW_FORMAT.md](../../../docs/WORKFLOW_FORMAT.md).
 
 | File | What it is |
 |---|---|

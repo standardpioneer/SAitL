@@ -6,7 +6,7 @@
   "storage": "remote",
   "template": {
     "repository": "https://github.com/datafundamentals/dF4cf.git",
-    "commit": "eea0f8827865394b0389c1374edc4971a618a422"
+    "commit": "2e9a31cbae8680d3227295cd44dc2a1ac3237e4f"
   },
   "createdAt": "2026-12-27T19:50:53.156Z",
   "resources": {
@@ -26,7 +26,8 @@
   "migrations": {
     "0001_initial.sql": "5b9f59ddfc50dc6b47cb5f89b66f1f0f54c486910a3f0c78d8c60885ada78174",
     "0002_example_sql_crud.sql": "990353b77e0b5639a98559a27ec73d47a057066569159d97fa9569f1581ca71d",
-    "0003_intents.sql": "3c53da53e343a63eaad76a914ca4f1f377dfa0fe1f7dab2902964e14c17afd1e"
+    "0003_intents.sql": "3c53da53e343a63eaad76a914ca4f1f377dfa0fe1f7dab2902964e14c17afd1e",
+    "0004_workflow.sql": "c25e568f6dd9149f2ebc3d24c9cf51e6feb5cc0551a6f0619150243e08187582"
   },
   "done": {
     "copy": true,

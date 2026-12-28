@@ -1,0 +1,124 @@
+%% sp-marketing workflow, from intents version 34. Rare paths are omitted.
+flowchart TD
+  capture["Take in raw material"]
+  draft["Write the draft"]
+  voice{{"Check voice and positioning"}}
+  review[/"Approve the draft"/]
+  adapt["Adapt for other channels"]
+  adapt_voice{{"Check the adapted versions"}}
+  adapt_ok[/"Approve the versions"/]
+  queue["Schedule it"]
+  publish["Publish on schedule"]
+  gaps["Check the queue ahead"]
+  gap_fill["Propose pieces for the gap"]
+  intake["Log a new inquiry"]
+  sort{{"Are they asking about work?"}}
+  sort_you[/"Decide a doubtful one"/]
+  to_sales["Hand to sp-sales"]
+  handed["Record the handover"]
+  nurture["Draft a follow-up"]
+  nurture_voice{{"Check the follow-up"}}
+  nurture_ok[/"Approve the follow-up"/]
+  nurture_send["Send the follow-up"]
+  nurture_watch["Watch for an answer"]
+  rest["Let the lead rest"]
+  reactivate["Pick past clients and stalled leads"]
+  reactivate_held["Hold this month's asks"]
+  proof["Draft a proof asset"]
+  proof_ok[/"Approve asking permission"/]
+  proof_ask["Ask the client"]
+  campaign["Propose a paid campaign"]
+  budget["Check against the cap"]
+  raise[/"Raise the cap or decline"/]
+  spend_ok[/"Approve the campaign"/]
+  launch["Launch or restart it"]
+  spend_watch["Watch the spend"]
+  pause["Pause before the cap"]
+  spend_log["Record the spend"]
+  flagged["Flag the overrun"]
+  offer["Propose a price or offer change"]
+  offer_ok[/"Approve the change"/]
+  offer_apply["Apply the change"]
+  signals["Harvest customer language"]
+  metrics["Measure against sales goals"]
+  funnel["Find the tightest bottleneck"]
+  test_plan["Propose a small experiment"]
+  test_ok[/"Approve the experiment"/]
+  test_run["Run it to a verdict"]
+  market["Watch competitors"]
+  market_note["Flag what changed"]
+  audit["Audit pages and lead magnets"]
+  brief["Update dashboard and briefing"]
+  read[/"Clear the day"/]
+  start_capture(["You drop in a memo, note or clip"]) --> capture
+  start_gaps(["Daily queue check"]) --> gaps
+  start_intake(["Inquiry, form, reply or download"]) --> intake
+  start_reactivate(["Monthly reactivation"]) --> reactivate
+  start_proof(["Positive feedback or a milestone"]) --> proof
+  start_campaign(["A paid campaign or sponsorship is proposed"]) --> campaign
+  start_spend_watch(["Daily, and on each charge"]) --> spend_watch
+  start_offer(["A price or offer change is suggested"]) --> offer
+  start_signals(["Daily"]) --> signals
+  start_metrics(["Each morning"]) --> metrics
+  start_market(["Weekly"]) --> market
+  start_audit(["Monthly page audit"]) --> audit
+  start_brief(["Briefing time"]) --> brief
+  capture --> draft
+  gap_fill --> draft
+  draft --> voice
+  voice -->|passes| review
+  voice -->|off voice| draft
+  voice -->|still off after two tries| review
+  review -->|approved| adapt
+  review -->|changes| draft
+  adapt --> adapt_voice
+  adapt_voice -->|passes| adapt_ok
+  adapt_voice -->|off voice| adapt
+  adapt_voice -->|still off after two tries| adapt_ok
+  adapt_ok -->|approved| queue
+  adapt_ok -->|changes| adapt
+  queue --> publish
+  gaps -->|gap coming| gap_fill
+  intake --> sort
+  sort -->|asks about work| to_sales
+  sort -->|not yet| nurture
+  sort -->|unsure| sort_you
+  sort_you -->|to sales| to_sales
+  sort_you -->|nurture| nurture
+  to_sales -->|received| handed
+  nurture --> nurture_voice
+  nurture_voice -->|passes| nurture_ok
+  nurture_voice -->|off voice| nurture
+  nurture_voice -->|still off after two tries| nurture_ok
+  nurture_ok -->|approved| nurture_send
+  nurture_send --> nurture_watch
+  nurture_watch -->|asks about work| to_sales
+  nurture_watch -->|replies or is due| nurture
+  nurture_watch -->|goes quiet| rest
+  reactivate -->|list read| nurture
+  reactivate -->|sales unavailable| reactivate_held
+  proof --> proof_ok
+  proof_ok -->|ask| proof_ask
+  proof_ask -->|granted| draft
+  campaign --> budget
+  budget -->|within cap| spend_ok
+  budget -->|over cap| raise
+  raise -->|raised| budget
+  spend_ok -->|approved| launch
+  launch --> spend_watch
+  spend_watch -->|under cap| spend_log
+  spend_watch -->|about to pass cap| pause
+  pause -->|campaign paused| budget
+  pause -->|nothing to pause| flagged
+  offer --> offer_ok
+  offer_ok -->|approved| offer_apply
+  metrics --> funnel
+  funnel -->|bottleneck found| test_plan
+  test_plan --> test_ok
+  test_ok -->|approved| test_run
+  market -->|affects our position| market_note
+  audit -->|needs work| draft
+  funnel -->|too little data| brief
+  brief --> read
+  classDef you fill:#f6d98f,stroke:#7a5a00,color:#000
+  class review,adapt_ok,sort_you,nurture_ok,proof_ok,raise,spend_ok,offer_ok,test_ok,read you

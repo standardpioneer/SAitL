@@ -57,6 +57,12 @@ const tests = {
   momentum: () => { assert.equal(graph.stallAfterBusinessDays, 5); assert.equal(out('response').find((h) => h.when === 'silent').after, `${graph.stallAfterBusinessDays} business days`); assert.equal(next('call', 'missed'), 'rebook_draft'); assert.ok(!reach(['rebook_draft'], 'call').has('closing'), 'a missed call must not skip to closing'); assert.equal(next('response', 'silent'), 'stall_draft'); assert.ok(reach(['stall_draft']).has('response')); assert.ok(reach(['stall_draft']).has('lost')); },
   intake: () => { assert.ok(task.get('capture').entry); always('capture', 'brief', ['capture']); assert.equal(out('capture').length, 1); },
   qualify: () => { always('qualify', 'call', ['capture']); assert.equal(next('qualify', 'unsure'), 'judge'); },
+  mkintake: () => {
+    const has = (id, pattern) => assert.ok(task.get(id).microtasks.some((m) => pattern.test(m.text)), `${id} ${pattern}`);
+    has('capture', /source channel and confirm receipt/);
+    has('qualify', /already learned/);
+    always('capture', 'qualify', ['capture']);
+  },
   lowfit: () => { assert.equal(next('qualify', 'poor fit'), 'decline_draft'); assert.equal(next('decline_ok', 'keep lead'), 'brief'); },
   brief: () => always('brief', 'call'),
   extract: () => { always('extract', 'scope', ['call']); assert.equal(next('extract', 'no notes'), 'notes'); assert.equal(next('notes', undefined), 'extract'); },
@@ -65,7 +71,7 @@ const tests = {
   sow: () => always('sow', 'proposal_send'),
   negotiate: () => { assert.equal(next('response', 'objection'), 'counter'); always('proposal_ok', 'proposal_send', ['counter']); },
   closing: () => { always('proposal_send', 'closing'); always('terms_ok', 'sign'); always('sign', 'emit'); assert.equal(next('sign', 'item missing'), 'chase'); },
-  handoff: () => { always('emit', 'won'); assert.equal(next('emit', 'not received'), 'emit_wait'); assert.equal(next('emit_wait', undefined), 'emit'); },
+  handoff: () => { for (const item of ['client', 'rate', 'unit', 'cadence', 'payment terms', 'cancellation rules', 'start date', 'scope', 'deposit', 'sp-finance']) assert.ok(task.get('emit').microtasks[0].text.includes(item), item); always('emit', 'won'); assert.equal(next('emit', 'not received'), 'emit_wait'); assert.equal(next('emit_wait', undefined), 'emit'); },
   feedback: () => { for (const end of ['won', 'lost']) assert.ok(serving('feedback').some((t) => t.id === end)); assert.equal(next('proposal_ok', 'drop'), 'lost'); assert.equal(next('response', 'declined'), 'lost'); },
   runway: () => { assert.equal(next('watch', 'ending soon'), 'expand'); assert.ok(task.get('watch').entry); },
   expansion: () => { assert.equal(next('watch', 'out of scope'), 'expand'); always('proposal_ok', 'proposal_send', ['expand']); },

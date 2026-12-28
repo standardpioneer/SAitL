@@ -1,4 +1,4 @@
-%% sp-sales workflow, from intents version 30. Rare paths are omitted.
+%% sp-sales workflow, from intents version 36. Rare paths are omitted.
 flowchart TD
   capture["Capture the opportunity"]
   qualify{{"Score fit"}}
@@ -42,7 +42,7 @@ flowchart TD
   review["Review the pipeline"]
   publish["Update dashboard and briefing"]
   read[/"Clear the approval queue"/]
-  start_capture(["Inquiry, referral or reply arrives"]) --> capture
+  start_capture(["Inquiry, referral, reply or sp-marketing lead arrives"]) --> capture
   start_watch(["Daily, for active clients"]) --> watch
   start_review(["Daily, each morning"]) --> review
   capture --> qualify

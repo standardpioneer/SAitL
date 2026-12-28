@@ -1,0 +1,125 @@
+%% sp-finance workflow, from intents version 45. Rare paths are omitted.
+flowchart TD
+  ingest["Pull bank and card activity"]
+  statement[/"Upload the missing statement"/]
+  categorize{{"Categorize transactions"}}
+  classify[/"Categorize the doubtful ones"/]
+  screen{{"Screen for anomalies"}}
+  quarantine[/"Review a quarantined item"/]
+  dispute["Draft the dispute"]
+  reconcile["Reconcile with statements"]
+  resolve["Resolve a difference"]
+  resolve_owner[/"Settle an unexplained difference"/]
+  receipts["Match receipts"]
+  receipt_ask[/"Supply a missing receipt"/]
+  record["Post to the ledger"]
+  engagement["Record a new engagement"]
+  engagement_ask[/"Fill in missing terms"/]
+  renewals["Track retainers and renewals"]
+  billable["Collect billable work"]
+  draft["Draft and check the invoice"]
+  mismatch[/"Resolve a contract mismatch"/]
+  invoice_ok[/"Approve the invoice"/]
+  invoice_send["Send the invoice"]
+  ageing{{"Watch unpaid invoices"}}
+  reminder_draft["Draft a gentle reminder"]
+  reminder_ok[/"Approve the reminder"/]
+  reminder_send["Send the reminder"]
+  escalate[/"Act on a slipping client"/]
+  paid["Apply the payment"]
+  refund_draft["Prepare a refund request"]
+  refund_ok[/"Approve and issue the refund"/]
+  refund_record["Record the refund"]
+  refusal_draft["Draft the reply to the client"]
+  refusal_ok[/"Approve the reply"/]
+  refusal_send["Send the reply"]
+  bills["Schedule bills"]
+  pay_ok[/"Approve and make the payment"/]
+  bill_held["Flag the unpaid bill"]
+  stage_pay["Stage payroll and contractor payments"]
+  w9[/"Get the missing paperwork"/]
+  payout_ok[/"Approve and release the payout"/]
+  payout_held["Flag the held payout"]
+  pay_record["Record the payment"]
+  reserve["Earmark the tax reserve"]
+  calendar["Track filing deadlines"]
+  prepare["Prepare the filing pack"]
+  file_ok[/"Review and file"/]
+  filed["Record the filing"]
+  position["Work out the cash position"]
+  forecast["Forecast 90 days"]
+  options["Suggest ways to cover a dip"]
+  publish["Update dashboard and briefing"]
+  read[/"Clear the briefing"/]
+  month["Build the monthly statements"]
+  month_review[/"Review the statements"/]
+  start_ingest(["Daily"]) --> ingest
+  start_engagement(["Handoff from sp-sales arrives"]) --> engagement
+  start_billable(["Billing date or milestone"]) --> billable
+  start_refund_draft(["A client asks for a refund"]) --> refund_draft
+  start_bills(["A bill or renewal arrives"]) --> bills
+  start_stage_pay(["Pay run is due"]) --> stage_pay
+  start_calendar(["Daily calendar check"]) --> calendar
+  start_position(["Each morning"]) --> position
+  start_month(["Month end"]) --> month
+  ingest -->|imported| categorize
+  ingest -->|feed down| statement
+  statement --> categorize
+  categorize -->|confident| screen
+  categorize -->|unsure| classify
+  classify --> screen
+  screen -->|clean| reconcile
+  screen -->|suspect| quarantine
+  quarantine -->|accept| reconcile
+  quarantine -->|dispute| dispute
+  reconcile -->|matched| receipts
+  reconcile -->|difference| resolve
+  resolve -->|explained| receipts
+  resolve -->|not explained| resolve_owner
+  resolve_owner --> receipts
+  receipts -->|complete| record
+  receipts -->|missing| receipt_ask
+  receipt_ask --> record
+  record --> reserve
+  engagement -->|complete| renewals
+  engagement -->|incomplete| engagement_ask
+  engagement_ask --> renewals
+  renewals --> billable
+  billable --> draft
+  draft -->|matches| invoice_ok
+  draft -->|mismatch| mismatch
+  mismatch --> draft
+  invoice_ok -->|approved| invoice_send
+  invoice_ok -->|changes| draft
+  invoice_send --> ageing
+  ageing -->|paid| paid
+  ageing -->|ageing| reminder_draft
+  ageing -->|pattern slipping| escalate
+  reminder_draft --> reminder_ok
+  reminder_ok -->|approved| reminder_send
+  reminder_send --> ageing
+  refund_draft --> refund_ok
+  refund_ok -->|issued| refund_record
+  refund_ok -->|refused| refusal_draft
+  refusal_draft --> refusal_ok
+  refusal_ok -->|approved| refusal_send
+  bills --> pay_ok
+  pay_ok -->|paid| pay_record
+  pay_ok -->|declined| bill_held
+  stage_pay -->|all complete| payout_ok
+  stage_pay -->|something missing| w9
+  w9 --> stage_pay
+  payout_ok -->|released| pay_record
+  payout_ok -->|held| payout_held
+  calendar -->|due soon| prepare
+  prepare --> file_ok
+  file_ok -->|filed| filed
+  file_ok -->|not yet| prepare
+  position --> forecast
+  forecast -->|safe| publish
+  forecast -->|dip ahead| options
+  options --> publish
+  publish --> read
+  month --> month_review
+  classDef you fill:#f6d98f,stroke:#7a5a00,color:#000
+  class statement,classify,quarantine,resolve_owner,receipt_ask,engagement_ask,mismatch,invoice_ok,reminder_ok,escalate,refund_ok,refusal_ok,pay_ok,w9,payout_ok,file_ok,read,month_review you
