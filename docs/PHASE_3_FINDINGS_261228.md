@@ -161,3 +161,13 @@ One run by one person. Recovering from errors and reporting a problem from insid
 ## Tab order, 2026-12-29
 
 The Admin asked for Run, Workflow, Admin, left to right: the person's work first, then setup. The app opens on the leftmost tab. Applied in `my-echo` and in the `dF4cf` template (which has no Run tab, so Workflow, Admin, with Examples hidden). Existing `sp-` and `df-` instances keep the old order.
+
+## my-echo kept as df-echo, 2026-12-29
+
+A `my-...` instance is ignored by Git, so it is never saved. Copying it to `df-` is how one is kept; per the Admin, that is what the `df-` prefix is for. `df-echo` was copied with its intents, workflow and runs, and deployed to https://df-echo.datafundamentals.com. Signed out, `/` answers and `/api/workflow`, `/api/intents` and `/api/runs` redirect to Cloudflare Access. Not yet confirmed signed in.
+
+- The copy script copied almost nothing from a `my-...` source, for the same reason builds were stale: Git lists no files in an ignored folder. Fixed in `copy-instance.ts`, with a test.
+- Test-run records are not copied by the script; they were copied by hand.
+- The deploy needed a second try after Cloudflare Access answered 504.
+- The new address did not open at first: the Admin's home router still remembered that it did not exist. It resolved later.
+- In one trial run on `df-echo`, the check rejected a fair sentence for dropping "on the second floor".
