@@ -63,3 +63,101 @@ A small model (Haiku) drafted, as the design names. Its first draft dropped "onl
 - The catch depended on the checker being told that leaving something out fails when it changes the meaning of what stays. The workflow's check steps do not say that; the session added it to the checker's instructions.
 - Still not exercised: a sentence failing after two rewrites, a requested change, a drop, or no answer.
 - One run and one failure say nothing yet about how often the check catches this.
+
+Workflow version 3 now tells the check to fail such an omission. No run has used it yet.
+
+## From the HitL's view, the my-echo runs failed (2026-12-29)
+
+In the Admin's words: "As the HitL I would have tested only the UI, and whether or not all of the interaction between the UI and the SA was operating as designed. Instead, all of this work was completely ignored, the UI was never touched [...] This is a fail, from the HitL perspective."
+
+And: "I would have completely missed what you tested. You would have completely missed what I would have tested. There may be other perspectives that neither of us considered testing for."
+
+What this changes (the session's reading, not the Admin's):
+
+- The runs above exercised the draft, check and rewrite logic only. Their *done* outcomes do not mean the process works.
+- The session carried the note in and the approval back through the chat. That hid the missing screens: the gap was noted, then worked around.
+- A run should not count as passing unless the Admin did their part in the app.
+- Before a test, name whose view it is testing, and which views it leaves out.
+
+Two more, from the Admin, the same day:
+
+- A screen has to be obvious enough to be useful. If it depends on the Admin knowing what to do, the design has not done its job.
+- The Admin often does not know what they want until they have gone through whole processes many times, in different circumstances. A debugging phase has to assume this: show something concrete to react to, expect it to be rejected, and make changing it cheap.
+
+## First run screen (a sketch, not in the app), 2026-12-29
+
+Rejected at once. The Admin asked: "Why am I being asked to do this? What is the intent of this process? What does summarize mean?"
+
+- A run screen has to say what the process is for, why the Admin is being asked, and what its words mean, before it asks for anything.
+- `my-echo` has no intent that says what the summary is for, so nothing says which points matter. The screen could not explain what the intents do not hold.
+
+## Sketched screens walked through, 2026-12-29
+
+The Admin went through a start screen and a check screen drawn in the chat, and approved a sentence. Nothing was built in the app, and the session wrote the sentence itself with no separate check.
+
+- The first note was too short for what the Admin wanted to say, and a second go was needed. Starting again has to be easy.
+- The second note was approved although 25 words left out both of its main points, listed on the screen. Whether the limit or the list mattered to the Admin is not known.
+- A link in the note raised a question no intent answers: whether to keep it, and whether it counts as a word.
+
+A second full pass on the sketches followed: the Admin started another note, gave one with an argument in it, and approved a 25-word sentence without asking for a change. That sentence kept the main argument. The session wrote it, with no separate check.
+
+## A Run tab in my-echo, 2026-12-29
+
+Built from the sketches, only in the ignored instance ([plan](RUN_SCREEN_PLAN.md)). One real run by the session with `glm-4.7-flash`, on the made-up note:
+
+- The first draft said the church lot "needs morning volunteers". The check caught it, and the second draft passed at 25 words.
+- It took about 105 seconds, which is long to watch a progress bar.
+- The passing draft says the sale "moved" where the note says "moves". The check did not object.
+- Not yet used by the Admin, so by the rule above nothing has passed.
+
+## The Admin's first use of the Run tab, 2026-12-29
+
+The run never finished on screen. The session had tried it only once.
+
+- The connection-check model was slow (nearly two minutes), sometimes answered with nothing, and with reasoning turned off invented words and rejected every draft. `llama-3.3-70b-instruct-fp8-fast` now writes and checks; six trial runs took 3 to 6 seconds each and all reached approval.
+- Its sentences are cautious and short, sometimes leading with something unimportant ("Garden club met"). Passing the check says nothing about whether the sentence is useful.
+- One trial of one run was not enough to hand a screen to the Admin. Try several different notes first.
+- The check had to be told, with an example, that leaving a point out is not a problem.
+
+From the Admin, on a screenshot: the Examples tab is sample code for the model that builds the app, and should always be removed once no longer needed, or hidden. It is hidden in `my-echo`. `dF4cf` and the other instances still show it.
+
+## A requested change was ignored, 2026-12-29
+
+The Admin typed an alternative sentence under "What should be different". The rewrite call failed, the request was not saved, and "Try again" wrote a new sentence without it. The typed text was lost.
+
+- Fixed in `my-echo`: a request is saved before any model call and used on the next try, and a rewrite is now shown the sentence the request is about.
+- The box served two purposes the screen did not tell apart. It now has "Rewrite using this" and "Use it as my sentence". The Admin's own sentence is held to the same check.
+- What a person types must be stored before anything that can fail.
+- The check still passes sentences that drop a main point or a qualifier, and sometimes objects to omissions it was told to allow.
+
+## The Companion App failed, 2026-12-29
+
+In the Admin's words: "Given that I had to be in a Desktop app to get this advice, this makes the Companion App already a fail."
+
+What only the desktop session could tell them (the session's list): why the run did not finish, that their typed text was lost, what the two buttons under the box do, which rules their sentence is checked against, and that the page needed reloading.
+
+A further test for any screen: when something goes wrong, can the Admin understand it, recover, and report it without leaving the app?
+
+## Advice must be on the screen, 2026-12-29
+
+In the Admin's words: "if your only shown option requires advice that is not showing on the screen, then there needs to be another option showing on the screen, or else provide the advice on the screen that is needed. This is foundational design, not specific to this or any other app."
+
+**Design rule, for every screen:** each way forward can be used with only what the screen shows. Offer a choice that needs no knowledge, or show the knowledge beside the choice.
+
+Applied in `my-echo`: "Try a different sentence", "Make it shorter", an "Include it" button for each point left out, and the rules for a sentence of your own beside the box. "Include it" first replaced the whole sentence with the one point; it now asks to keep the sentence too, which in two trials still was not always kept in full.
+
+## Old screens served in `my-...` instances, 2026-12-29
+
+`my-...` instances are git-ignored, so turbo saw no source files in them and replayed earlier builds (and could replay earlier test results). The Admin was told about buttons that had never reached the app. Caching is now off in `my-echo`'s `turbo.json`; other `my-...` instances, and new ones, still have the problem. Check a screen change on the screen, not by the build's success.
+
+## First pass from the Admin's side, 2026-12-29
+
+In the Admin's words: "This went well. I was able to get to a reasonable solution with what you gave me in the UI."
+
+The test that had failed until now is met for this screen and this run: the Admin got to a result using only what was on the screen. What changed: choices that need no knowledge, and the advice shown beside the typing box.
+
+One run by one person. Recovering from errors and reporting a problem from inside the app are still untried.
+
+## Tab order, 2026-12-29
+
+The Admin asked for Run, Workflow, Admin, left to right: the person's work first, then setup. The app opens on the leftmost tab. Applied in `my-echo` and in the `dF4cf` template (which has no Run tab, so Workflow, Admin, with Examples hidden). Existing `sp-` and `df-` instances keep the old order.
