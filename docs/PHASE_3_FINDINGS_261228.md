@@ -171,3 +171,10 @@ A `my-...` instance is ignored by Git, so it is never saved. Copying it to `df-`
 - The deploy needed a second try after Cloudflare Access answered 504.
 - The new address did not open at first: the Admin's home router still remembered that it did not exist. It resolved later.
 - In one trial run on `df-echo`, the check rejected a fair sentence for dropping "on the second floor".
+
+### The Admin could not sign in
+
+`df-echo` said "That account does not have access". The only approved user was the placeholder `admin@example.com`, carried over from `my-echo` by the copy. The deploy and its signed-out check both accept that. Fixed by giving `df-echo` the same approved users as `df-marketing` and deploying again.
+
+- Check that someone real can get in, not only that strangers cannot.
+- Neither the copy script nor the deploy warns when every approved user is a placeholder. Not yet fixed.
