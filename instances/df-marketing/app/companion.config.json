@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "name": "saitl-df-marketing",
+  "storage": "remote",
+  "accountId": "b22fa15694f8fbaa0d46ac881d00f486",
+  "d1DatabaseId": "75a5f319-fe20-451e-95eb-4eb8d7cfc36a",
+  "kvNamespaceId": "9ff0ebe87cb44a4daa483443d60f5832",
+  "ports": {
+    "app": 4228,
+    "auth": 8837,
+    "api": 8838
+  },
+  "deployment": {
+    "siteOrigin": "https://df-marketing.datafundamentals.com",
+    "zoneName": "datafundamentals.com",
+    "accessAudience": "6dfe3bd985038bc3f4fcc4759a348cd68000515bcf3e2e371d2c3adc113e27c2"
+  }
+}

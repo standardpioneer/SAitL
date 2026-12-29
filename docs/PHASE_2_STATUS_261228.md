@@ -64,3 +64,7 @@ Phase 1 leftovers are in [Phase 1 status](PHASE_1_STATUS_261227.md). Its item 7 
 Phase 3, local testing, in a new session. Suggested first slice, in `sp-marketing`: you drop in a memo, it drafts, checks the voice and asks for your approval. It needs nothing from the other instances and sends, publishes and spends nothing. You supply a memo and a short voice guide.
 
 Settle early: running an instance locally still uses its live storage, so test data needs keeping apart.
+
+## Since this was written
+
+2026-12-29: `sp-marketing` was copied, with its data, to `df-marketing`, published at `https://df-marketing.datafundamentals.com` as a canonical generic design. `sp-marketing` still exists until the Admin removes it. How to copy: [saitl-setup](../.agents/skills/saitl-setup/SKILL.md#copy-or-move-an-instance).

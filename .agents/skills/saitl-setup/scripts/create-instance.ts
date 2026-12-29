@@ -38,7 +38,10 @@ const apiPackage = '@df/companion-api-worker';
  * The domain that instances of each name prefix are published under. A name that matches none
  * keeps the template's placeholder, which the deploy command refuses.
  */
-const deploymentZones: Record<string, string> = {'sp-': 'standardpioneer.com'};
+const deploymentZones: Record<string, string> = {
+  'sp-': 'standardpioneer.com',
+  'df-': 'datafundamentals.com',
+};
 
 const usage = `Usage:
   node ${relative(process.cwd(), fileURLToPath(import.meta.url))} <name> --user <email> [options]

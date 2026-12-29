@@ -33,13 +33,32 @@ Follow the [SAitL architecture](../../rules/saitl_architecture.md), including it
 
 This covers only the Companion App. The Supervisor does not exist yet.
 
-Creating an instance does not publish it. `sp-*` instances get the address `https://<name>.standardpioneer.com`; other names get none. To publish one, run in its `app/` folder, only when the user asks:
+Creating an instance does not publish it. `sp-*` instances get the address `https://<name>.standardpioneer.com`, and `df-*` instances, which hold canonical generic designs, `https://<name>.datafundamentals.com`; other names get none. To publish one, run in its `app/` folder, only when the user asks:
 
 ```bash
 pnpm deploy:companion-app --apply-migrations
 ```
 
 It needs an API token for Cloudflare Access in `~/.config/companion-app/.env`; the command explains how to make one. The user creates and saves the token. Do not ask them to paste it into the chat, and do not read that file.
+
+## Copy or move an Instance
+
+[`scripts/copy-instance.ts`](scripts/copy-instance.ts) makes a new instance from an existing one: its app with any changes made to it, its `workflow/` and other folders, new D1, R2 and KV, and a copy of the data. The source is only read. Run it from the repository root:
+
+```bash
+node .agents/skills/saitl-setup/scripts/copy-instance.ts <source> <target> --dry-run
+```
+
+Run it again without `--dry-run`. If it stops, fix what it reports and run the same command; a Cloudflare `internal error` has passed on a second try. `--verify` compares the data of the two later. Ask the user first if the source's data may be seen by the target's approved users: the copy gets the same ones.
+
+It does not do these. Do them after it:
+
+1. **Rename in files.** `workflow/`, and any other copied folder, still name the source. Change the names, run `draw.mjs` and `workflow.test.mjs`.
+2. **Save the renamed workflow** with `PUT /api/workflow` on the copy running locally, so that the record names its own instance.
+3. **Leave intents alone.** List any that name the source or its neighbours; only the Admin changes them.
+4. **Publish,** if asked, as above. The address follows the name prefix (`deploymentZones` in `create-instance.ts`).
+
+**A move is a copy, then removing the source.** Removing is a separate step that cannot be undone, so do it only when the user asks, after they have used the copy. The source has Workers `saitl-<name>-app`, `-api` and `-auth`, the custom domain, an Access application, D1, R2, KV and `instances/<name>/`. Until then both exist and drift apart; `--verify` shows the difference.
 
 ## Initial Requirements
 
