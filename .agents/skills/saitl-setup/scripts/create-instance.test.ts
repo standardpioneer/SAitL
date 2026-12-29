@@ -141,12 +141,30 @@ describe('create', () => {
     assert.equal(calls('smoke').length, 1, 'a finished instance is left alone');
   });
 
-  it('gives sp- instances an address, and others none', () => {
+  it('gives an address by name prefix, and others none', () => {
+    write('root/deployment-zones.json', {'my-': null, 'sp-': 'example.org'});
     succeeds(script(['sp-x', '--user', 'one@foo.test', '--storage', 'local']));
     succeeds(script([...create, '--storage', 'local']));
     assert.equal(json('root/instances/sp-x/app/companion.config.json').deployment.siteOrigin,
-      'https://sp-x.standardpioneer.com');
+      'https://sp-x.example.org');
     assert.equal(json(`${app}/companion.config.json`).deployment.zoneName, 'example.com');
+  });
+
+  it('says the mapping is missing, and applies it when run again', () => {
+    const args = ['sp-x', '--user', 'one@foo.test', '--storage', 'local'];
+    const first = script(args);
+    succeeds(first);
+    assert.match(first.output, /deployment-zones\.json is missing/);
+    write('root/deployment-zones.json', {'sp-': 'example.org'});
+    succeeds(script(['sp-x']));
+    assert.equal(json('root/instances/sp-x/app/companion.config.json').deployment.zoneName, 'example.org');
+  });
+
+  it('stops on a mapping it cannot use', () => {
+    write('root/deployment-zones.json', {'sp-': 'https://example.org'});
+    const result = script(['sp-x', '--user', 'one@foo.test', '--storage', 'local']);
+    assert.equal(result.code, 1);
+    assert.match(result.output, /must map each name prefix/);
   });
 
   it('gives each instance its own ports', () => {

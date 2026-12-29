@@ -64,7 +64,7 @@ Once per instance, in `instances/<name>/app/`:
 
 | # | Requirement | Who |
 |---|---|---|
-| D4 | A web address. `sp-*` instances get `https://<name>.standardpioneer.com`; for others, set `deployment.siteOrigin` and `zoneName` in `companion.config.json` | Script, or you |
+| D4 | A web address. Prefixes listed in your `deployment-zones.json` (copy `deployment-zones.example.json`) get `https://<name>.<domain>`; for others, set `deployment.siteOrigin` and `zoneName` in `companion.config.json` | Script, or you |
 | D5 | The people who may sign in, in `companion.users.json` | You |
 | D6 | `pnpm deploy:companion-app --apply-migrations` | You |
 

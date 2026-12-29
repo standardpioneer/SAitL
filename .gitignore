@@ -5,3 +5,5 @@ node_modules/
 dist/
 .pnpm-store/
 /instances/my-*
+# Your own domains by instance name prefix; see deployment-zones.example.json
+/deployment-zones.json

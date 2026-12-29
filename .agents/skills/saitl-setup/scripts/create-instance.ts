@@ -35,13 +35,10 @@ const basePorts = {app: 4178, auth: 8787, api: 8788};
 const apiWorker = 'services/workers/companion-api';
 const apiPackage = '@df/companion-api-worker';
 /**
- * The domain that instances of each name prefix are published under. A name that matches none
- * keeps the template's placeholder, which the deploy command refuses.
+ * The domain that instances of each name prefix are published under, or null for none. Private,
+ * so that nobody else is given these domains; deployment-zones.example.json shows the form.
  */
-const deploymentZones: Record<string, string> = {
-  'sp-': 'standardpioneer.com',
-  'df-': 'datafundamentals.com',
-};
+const zonesFile = join(root, 'deployment-zones.json');
 
 const usage = `Usage:
   node ${relative(process.cwd(), fileURLToPath(import.meta.url))} <name> --user <email> [options]
@@ -310,12 +307,25 @@ interface Deployment {
   accessAudience: string;
 }
 
+/** The domain for this name, or undefined if its prefix has none. */
+function zoneFor(name: string): string | undefined {
+  if (!existsSync(zonesFile)) return undefined;
+  const zones = readJson<Record<string, unknown>>(zonesFile);
+  const valid = typeof zones === 'object' && zones !== null && !Array.isArray(zones) &&
+    Object.values(zones).every((zone) => zone === null ||
+      (typeof zone === 'string' && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(zone)));
+  if (!valid) {
+    throw new Stop(`${zonesFile} must map each name prefix to a domain such as "example.com", or to null.`);
+  }
+  const prefix = Object.keys(zones).find((start) => name.startsWith(start));
+  return prefix ? ((zones[prefix] as string | null) ?? undefined) : undefined;
+}
+
 /** An address already chosen for the instance wins over the one its name suggests. */
 function deploymentFor(name: string, template?: Deployment, current?: Deployment): Deployment | undefined {
   if (current && current.zoneName !== 'example.com') return current;
-  const prefix = Object.keys(deploymentZones).find((start) => name.startsWith(start));
-  if (!prefix || !template) return template;
-  const zoneName = deploymentZones[prefix];
+  const zoneName = zoneFor(name);
+  if (!zoneName || !template) return template;
   return {...template, siteOrigin: `https://${name}.${zoneName}`, zoneName};
 }
 
@@ -485,7 +495,10 @@ function connectAndVerify(instance: Instance, users: Users): void {
 function publishing(name: string, app: string): string {
   const {deployment} = readJson<{deployment?: Deployment}>(join(app, 'companion.config.json'));
   if (!deployment || deployment.zoneName === 'example.com') {
-    return `\n'${name}' has no web address, so it cannot be deployed.\n`;
+    const why = existsSync(zonesFile) ? '' :
+      `\n${zonesFile} is missing. To give names an address, copy deployment-zones.example.json\n` +
+      'to it, put in your domains and run this again.';
+    return `\n'${name}' has no web address, so it cannot be deployed.${why}\n`;
   }
   return `
 Publish it to ${deployment.siteOrigin} when you are ready:
@@ -545,7 +558,7 @@ async function create(name: string): Promise<void> {
 
   const storage = (options.storage as Instance['storage'] | undefined) ?? existing?.storage ?? 'remote';
   if (existing?.done.verified && existing.storage === storage && existsSync(join(app, 'node_modules')) &&
-      !options.user) {
+      !options.user && !awaitsAddress(name, app)) {
     console.log('This instance was already created and verified. Nothing to do.');
     return report(existing);
   }
@@ -597,6 +610,13 @@ async function create(name: string): Promise<void> {
   }
   connectAndVerify(instance, users);
   report(instance);
+}
+
+/** True when the instance has no address yet but its name now has a domain. */
+function awaitsAddress(name: string, app: string): boolean {
+  const zone = zoneFor(name);
+  const {deployment} = readJson<{deployment?: Deployment}>(join(app, 'companion.config.json'));
+  return Boolean(zone) && zone !== 'example.com' && deployment?.zoneName === 'example.com';
 }
 
 function storageOf(app: string): 'local' | 'remote' {

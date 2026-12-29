@@ -8,7 +8,7 @@ Give a name and a few settings; get a Companion App that runs on your computer a
 
 Out of scope: the Supervisor, and removing an instance.
 
-Deployment is a separate command in the instance's app, `deploy:companion-app`, taken from dF4cf. The script only chooses the address: `sp-*` instances are published under `standardpioneer.com`, `df-*` instances (canonical, generic designs) under `datafundamentals.com`, and other names get no address unless one is set in `app/companion.config.json`, which re-creating the instance keeps.
+Deployment is a separate command in the instance's app, `deploy:companion-app`, taken from dF4cf. The script only chooses the address: the name's prefix picks the domain from `deployment-zones.json`, a private file at the repository root that Git ignores ([example](../deployment-zones.example.json)); other names get no address unless one is set in `app/companion.config.json`, which re-creating the instance keeps.
 
 ## Command
 
