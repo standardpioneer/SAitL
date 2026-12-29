@@ -11,6 +11,7 @@ import {dirname, join, relative, resolve} from 'node:path';
 import process from 'node:process';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
+import {approvedUsersWarning} from './users.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../../../../');
@@ -272,6 +273,9 @@ Not copied: deployment, and ${relative(root, directory(from))}/test-runs.
 Files and data still say '${from}' wherever they name it. To publish:
   cd ${join(directory(to), 'app')}
   pnpm deploy:companion-app --apply-migrations`);
+  const users = JSON.parse(readFileSync(join(directory(to), 'app', 'companion.users.json'), 'utf8'));
+  const warning = approvedUsersWarning(users.approvedUsers);
+  if (warning) console.log(`\n${warning}`);
 }
 
 // Not when a test imports this file.

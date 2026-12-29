@@ -33,6 +33,8 @@ Follow the [SAitL architecture](../../rules/saitl_architecture.md), including it
 
 This covers only the Companion App. The Supervisor does not exist yet.
 
+Creating or copying an instance, and deploying one, warns when every approved user is a placeholder such as `admin@example.com`: nobody could sign in to it once published. Pass the warning on to the user.
+
 Creating an instance does not publish it. The address comes from the name's prefix in `deployment-zones.json` at the repository root, as `https://<name>.<domain>`; a prefix set to `null`, or not listed, gets none. The file is private and ignored by Git, so a new clone or worktree needs it: copy `deployment-zones.example.json`, and ask the user for their domains. `df-*` instances hold canonical generic designs. To publish one, run in its `app/` folder, only when the user asks:
 
 ```bash

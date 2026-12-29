@@ -177,4 +177,4 @@ A `my-...` instance is ignored by Git, so it is never saved. Copying it to `df-`
 `df-echo` said "That account does not have access". The only approved user was the placeholder `admin@example.com`, carried over from `my-echo` by the copy. The deploy and its signed-out check both accept that. Fixed by giving `df-echo` the same approved users as `df-marketing` and deploying again.
 
 - Check that someone real can get in, not only that strangers cannot.
-- Neither the copy script nor the deploy warns when every approved user is a placeholder. Not yet fixed.
+- Creating, copying and deploying now warn when every approved user is a placeholder. The deploy warning is in the `dF4cf` template; existing instances keep their old deploy script.

@@ -25,6 +25,7 @@ import {basename, join, relative, resolve} from 'node:path';
 import process from 'node:process';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
+import {approvedUsersWarning} from './users.ts';
 
 const root = resolve(fileURLToPath(new URL('../../../../', import.meta.url)));
 const defaultTemplate = 'https://github.com/datafundamentals/dF4cf.git';
@@ -507,6 +508,12 @@ Publish it to ${deployment.siteOrigin} when you are ready:
 `;
 }
 
+/** Last, so that it is seen. */
+function warnOfPlaceholderUsers(app: string): void {
+  const warning = approvedUsersWarning(readJson<Users>(join(app, 'companion.users.json')).approvedUsers);
+  if (warning) console.log(`\n${warning}`);
+}
+
 function report(instance: Instance): void {
   const {app} = paths(instance.name);
   const where = instance.storage === 'remote'
@@ -520,6 +527,7 @@ Start it:
 Then open http://localhost:${portsOfSlot(instance.slot).app}
 ${publishing(instance.name, app)}
 Nothing has been added to Git.`);
+  warnOfPlaceholderUsers(app);
 }
 
 function describePlan(name: string, instance: Instance | undefined, repository: string, slot: number): void {

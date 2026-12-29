@@ -102,7 +102,7 @@ beforeEach(() => {
   sandbox = mkdtempSync(join(tmpdir(), 'saitl-test-'));
   const scripts = join(sandbox, 'root/.agents/skills/saitl-setup/scripts');
   mkdirSync(scripts, {recursive: true});
-  for (const file of ['create-instance.ts', 'package.json']) cpSync(join(here, file), join(scripts, file));
+  for (const file of ['create-instance.ts', 'users.ts', 'package.json']) cpSync(join(here, file), join(scripts, file));
   for (const [name, content] of [['pnpm', fakePnpm], ['git', fakeGit]]) {
     write(`bin/${name}`, content);
     chmodSync(join(sandbox, 'bin', name), 0o755);
