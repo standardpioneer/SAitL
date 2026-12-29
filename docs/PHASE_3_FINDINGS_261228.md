@@ -178,3 +178,56 @@ A `my-...` instance is ignored by Git, so it is never saved. Copying it to `df-`
 
 - Check that someone real can get in, not only that strangers cannot.
 - Creating, copying and deploying now warn when every approved user is a placeholder. The deploy warning is in the `dF4cf` template; existing instances keep their old deploy script.
+
+## df-silence: asking and getting no answer, 2026-12-29
+
+Copied from `df-echo`, not yet deployed, so the Admin can show it to Sahar next year. The `df-` prefix from the start, at the Admin's choice. Copied test runs were cleared.
+
+The Admin added two invariants: "Silence is never taken as approval: a sentence waits until I answer." and "A sentence I have not answered is brought back to my attention." They chose reminders in the app first, not email.
+
+Built: a notice on every tab saying how many sentences wait and how long the oldest has waited, with "Answer it now", and the number in the browser tab's title. Nothing times out or decides.
+
+- A reminder in the app cannot reach someone who never opens it. Whether that is enough is for the Admin to judge.
+- The Admin judged the reminder in the app enough ("Yes, enough"). Email was not built. Not yet tried: leaving a sentence for days, or showing it to someone else.
+
+## An added intent changed nothing visible, 2026-12-29
+
+The Admin added an intent in `df-silence`. In their words: "the UI just says that it has been added - without recalculating flow chart."
+
+- The app only shows a workflow; a desktop session designs it. Nothing on the Admin tab says so, or says what happens next.
+- Adding any intent stops new sentences and rewrites until someone redesigns, so the app is stuck without the desktop session. This is the failure recorded above under "The Companion App failed".
+- The new intent treats 25 words as a target; an earlier invariant makes it a limit. Nothing on the screen points that out.
+
+### The app redesigns for itself, in part
+
+The Admin chose this over having a desktop session redesign. Built in `df-silence`: a notice on every tab when intents and workflow differ, "Show what would change", clashes with other intents, and Accept. Nothing is saved until Accept.
+
+- It only adds or removes lines at existing steps. It cannot add a step or a path, so the flow chart keeps its shape. It says when a new step may be needed, on the model's judgment.
+- On the real 25-word intent it named both steps and the clash with the 25-word limit.
+- Word and sentence limits stay fixed in code, whatever is accepted.
+- The model's strict JSON mode returned broken replies here; asking for JSON in words worked.
+- `workflow/workflow.json` in the instance folder does not follow what is accepted in the app.
+- The Admin accepted the proposal and went on writing sentences.
+
+## Summaries too thin, despite an intent, 2026-12-29
+
+The Admin approved thin sentences several times, since this is a matter of quality and not pass or fail, then added a best-effort intent. The next answer was still 10 words.
+
+- Cause: the writing model's fixed instruction told it to choose "one or two" points and not to try to fit everything in. It overrode the intent. The proposal screen said the intent applied, and could not know the code said otherwise.
+- **Rule: fixed instructions in code must not decide what the intents are there to decide.**
+- Fixed in `df-silence`: the writer fills the space, a thin passing sentence about a long note is asked to say more, and the check no longer counts omissions. On three of the Admin's notes, 9 to 12 words became 19 to 20.
+- Approving a weak result teaches the app nothing. There is no way to say "acceptable, but thin" on the screen.
+- `df-echo` still has the old instruction.
+
+## No Approve button on a sentence the Admin wanted, 2026-12-29
+
+The model check failed a 24-word sentence for a minor rewording and an omission, and a failed sentence could not be approved. That rule was the session's own assumption, never the Admin's decision.
+
+- Changed in `df-silence`: "Approve anyway", with the objection shown above it, and the run records that the check was overruled. The counted limits (25 words, one sentence) still block.
+- The check still objects to omissions although told not to. It is not reliable enough to have the last word.
+
+## Phase 3 for df-silence: good enough, 2026-12-29
+
+The Admin used "Approve anyway", and on fixing the check further: "No, i think this is good enough. We are fixing the process, not the agent." They judged that this Phase 3 process went well and that a harder one should come next.
+
+Carried forward, unfixed: the check refuses some fair sentences; the app cannot add workflow steps; `df-echo` still writes thin summaries.

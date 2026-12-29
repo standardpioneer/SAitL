@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "name": "df-silence",
+  "resourceName": "saitl-df-silence",
+  "slot": 8,
+  "storage": "remote",
+  "template": {
+    "repository": "https://github.com/datafundamentals/dF4cf.git",
+    "commit": "2e9a31cbae8680d3227295cd44dc2a1ac3237e4f"
+  },
+  "createdAt": "2026-12-29T17:02:32.290Z",
+  "resources": {
+    "d1": {
+      "state": "created",
+      "id": "dcea31ce-47ff-4425-add0-84bbe395563c"
+    },
+    "r2": {
+      "state": "created",
+      "id": "saitl-df-silence"
+    },
+    "kv": {
+      "state": "created",
+      "id": "43c9a199c02944c7bb9171c291fc1d53"
+    }
+  },
+  "migrations": {
+    "0001_initial.sql": "5b9f59ddfc50dc6b47cb5f89b66f1f0f54c486910a3f0c78d8c60885ada78174",
+    "0002_example_sql_crud.sql": "990353b77e0b5639a98559a27ec73d47a057066569159d97fa9569f1581ca71d",
+    "0003_intents.sql": "3c53da53e343a63eaad76a914ca4f1f377dfa0fe1f7dab2902964e14c17afd1e",
+    "0004_workflow.sql": "c25e568f6dd9149f2ebc3d24c9cf51e6feb5cc0551a6f0619150243e08187582",
+    "0005_runs.sql": "57a9f1ce7b52023be2ffc80a26ae45ce6ad63688b841a1d740b9aa72f3d6165d",
+    "0006_run_advice.sql": "b955d9a6014f91c09c6d0efb501950f278d87d36683990dec135da580eca6d44"
+  },
+  "done": {
+    "copy": true,
+    "verified": true,
+    "local": true
+  },
+  "accountId": "b22fa15694f8fbaa0d46ac881d00f486",
+  "copiedFrom": "df-echo"
+}

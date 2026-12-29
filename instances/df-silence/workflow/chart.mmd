@@ -1,0 +1,22 @@
+%% df-silence workflow, from intents version 11. Rare paths are omitted.
+flowchart TD
+  capture["Read the note"]
+  nothing["Say the note is empty"]
+  draft["Write the sentence"]
+  check["Check the sentence"]
+  review[/"Approve the sentence"/]
+  stuck[/"Fix a failing sentence"/]
+  done["Keep the approved sentence"]
+  start_capture(["You give a note"]) --> capture
+  capture -->|has text| draft
+  capture -->|empty| nothing
+  draft --> check
+  check -->|passes| review
+  check -->|rewrite| draft
+  check -->|still failing| stuck
+  review -->|approve| done
+  review -->|change| draft
+  stuck -->|fix| draft
+  stuck -->|approve anyway| done
+  classDef you fill:#f6d98f,stroke:#7a5a00,color:#000
+  class review,stuck you
