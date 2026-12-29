@@ -36,3 +36,30 @@ This does not test the app's screens or the Cloudflare models.
 | Phase 2 | "Still off after two tries" does not say whether the first draft counts. The run steps read it as two rewrites. | No. |
 | Phase 2 | The draft step uses real customer language, but nothing on the content path has collected any. | No. |
 | Phase 2 | An unanswered approval is raised in the daily briefing, which does not exist. | No. |
+
+## my-echo, first run, 2026-12-29
+
+A three-intent instance built only to debug Phase 3, with a made-up note. The first run to finish: the draft passed its check, the Admin approved it, outcome *done*, no rewrites.
+
+What it showed:
+
+- The approved sentence satisfies every intent but is a list of all the note's points, not much of a summary. No intent asks for it to be short or to lead with the main news.
+- A desktop session stood in for the Supervising Agent. It drafted with its own model, not the small model the design names; only the check used a separate, smaller one.
+- The note went into a file and the approval was given in chat. The app has a place for neither.
+- Not exercised: a failed check, a rewrite, a requested change, or no answer.
+
+## my-echo, second run, 2026-12-29
+
+The Admin added a 25-word limit. The workflow was redesigned as version 2, its 5 design tests passed, and the same note ran to *done* at 21 words, approved, no rewrites.
+
+- Changing an intent led to a redesign only because the session was told. Nothing noticed on its own.
+- The rewrite path was still not exercised: the drafter was the session, which knew every intent. A run that hands drafting to the small model would test it better.
+
+## my-echo, third run, 2026-12-29
+
+A small model (Haiku) drafted, as the design names. Its first draft dropped "only" from a limit in the note, a separate check by the same model caught it, one rewrite fixed it, and the Admin approved: *done*.
+
+- Failing the check, rewriting and checking again works.
+- The catch depended on the checker being told that leaving something out fails when it changes the meaning of what stays. The workflow's check steps do not say that; the session added it to the checker's instructions.
+- Still not exercised: a sentence failing after two rewrites, a requested change, a drop, or no answer.
+- One run and one failure say nothing yet about how often the check catches this.
