@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "name": "saitl-df-recipe",
+  "storage": "remote",
+  "accountId": "b22fa15694f8fbaa0d46ac881d00f486",
+  "d1DatabaseId": "c38dad1b-55ba-4ee2-98ff-f17bc95bc556",
+  "kvNamespaceId": "af784f28384d42109926d5ef015e75eb",
+  "ports": {
+    "app": 4268,
+    "auth": 8877,
+    "api": 8878
+  },
+  "deployment": {
+    "siteOrigin": "https://df-recipe.datafundamentals.com",
+    "zoneName": "datafundamentals.com",
+    "accessAudience": "9fdc832d360300f102564fef05897fc0866794ba5371c31d5b8e62c34df035c5"
+  }
+}

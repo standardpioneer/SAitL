@@ -231,3 +231,50 @@ The model check failed a 24-word sentence for a minor rewording and an omission,
 The Admin used "Approve anyway", and on fixing the check further: "No, i think this is good enough. We are fixing the process, not the agent." They judged that this Phase 3 process went well and that a harder one should come next.
 
 Carried forward, unfixed: the check refuses some fair sentences; the app cannot add workflow steps; `df-echo` still writes thin summaries.
+
+## df-recipe: from scratch, first intents, 2026-12-29
+
+A new instance from the `dF4cf` template: recipe and number of guests in, scaled shopping list out.
+
+- The first page load stayed on "Loading…" because it opened before the app had finished starting. Reloading fixed it.
+- The Admin tab showed "Version 4" with no intents, apparently left by the setup smoke test.
+- The second intent, "go to another store if you haven't found enough of the ingredient yet", was accepted as written. It names an action, and the architecture says each intent is reviewed for "what, not how".
+- The same intent takes the process past approving a list and into the shops, which the starting idea did not include.
+- Workflow version 1 has an approval step that no intent asks for. It comes from the starting idea, and nothing checked that the idea and the intents agree.
+- The Admin then added an approval intent. The Workflow tab said the intents had changed, but not what to do about it; the redesign happened because the session was told.
+- A page left open kept saying "No workflow yet" after one was saved. The Workflow tab has no refresh control and did not say to reload.
+
+## df-recipe: first Run tab, 2026-12-29
+
+Built from the workflow as far as the approved list; marking what was found in the shops is not built.
+
+Trials with made-up recipes and `llama-3.3-70b-instruct-fp8-fast`, before the Admin used it:
+
+- Amounts given in words ("a pinch") were flagged as read wrong. Now left to the cook.
+- "1 cup plus 2 tbsp milk" could not be held as one amount. It is now two entries.
+- "Fry in butter at 350 degrees" puts butter on the list with a question, because the line has a number. Left as it is.
+- "Drop it" left the list on screen. Fixed. The unit tests passed with this bug in place; clicking found it.
+- No intent says how to round, so 4.17 cups is shown as it is.
+
+## df-recipe: the Admin's first recipe, 2026-12-29
+
+In the Admin's words: "It kept telling me that it didn't know what the recipe said for specific ingredients, and then quoted back exactly what the recipe said for those exact ingredients."
+
+A real recipe with a two-column dressing table and a list of optional variations. The list offered for approval broke the first intent:
+
+- Ten table amounts were dropped with no question: the model copied only the name, and the check did not look at the rest of the row.
+- "4 cups" and the like were not understood, so the screen asked. An empty box was accepted as "no amount", as its own advice allowed.
+- Suggested variations were put on the list.
+- The trial recipes were short, plain lists with no tables, and did not catch any of this.
+
+Fixed: table rows are made into single lines in code, code reads the amount a line begins with, an empty box no longer discards a number, and variations are left off. The same recipe then read with every amount and no questions.
+
+## df-recipe: shop tracking, 2026-12-29
+
+Added after the Admin accepted the list. Each item is marked enough, some or none; what is still short moves to the next shop, until there is enough of everything or the person stops. Tried by clicking through a short made-up list; not yet used in a shop.
+
+- It only runs on the computer that serves it, so it cannot be taken into a shop until it is deployed.
+- "Some" is asked in the recipe's unit (cups), which is not how shops sell things.
+
+- Deployed to https://df-recipe.datafundamentals.com. Signed out, the page answers and the API redirects to Cloudflare Access. The Admin then signed in and confirmed it.
+- Right after that first deploy the new address answered 500 once; a minute later it answered normally.

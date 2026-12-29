@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "name": "df-recipe",
+  "resourceName": "saitl-df-recipe",
+  "slot": 9,
+  "storage": "remote",
+  "template": {
+    "repository": "https://github.com/datafundamentals/dF4cf.git",
+    "commit": "199882135c33a9bd5753eafd0a7aad0492d17701"
+  },
+  "createdAt": "2026-12-29T21:08:41.939Z",
+  "resources": {
+    "d1": {
+      "state": "created",
+      "id": "c38dad1b-55ba-4ee2-98ff-f17bc95bc556"
+    },
+    "r2": {
+      "state": "created",
+      "id": "saitl-df-recipe"
+    },
+    "kv": {
+      "state": "created",
+      "id": "af784f28384d42109926d5ef015e75eb"
+    }
+  },
+  "migrations": {
+    "0001_initial.sql": "5b9f59ddfc50dc6b47cb5f89b66f1f0f54c486910a3f0c78d8c60885ada78174",
+    "0002_example_sql_crud.sql": "990353b77e0b5639a98559a27ec73d47a057066569159d97fa9569f1581ca71d",
+    "0003_intents.sql": "3c53da53e343a63eaad76a914ca4f1f377dfa0fe1f7dab2902964e14c17afd1e",
+    "0004_workflow.sql": "c25e568f6dd9149f2ebc3d24c9cf51e6feb5cc0551a6f0619150243e08187582"
+  },
+  "done": {
+    "copy": true,
+    "verified": true,
+    "local": true
+  },
+  "accountId": "b22fa15694f8fbaa0d46ac881d00f486"
+}

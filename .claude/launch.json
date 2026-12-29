@@ -6,6 +6,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--dir", "instances/my-abc/app", "dev"],
       "port": 4188
+    },
+    {
+      "name": "df-recipe",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "instances/df-recipe/app", "dev"],
+      "port": 4268
     }
   ]
 }

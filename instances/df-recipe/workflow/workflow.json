@@ -1,0 +1,368 @@
+{
+ "instance": "df-recipe",
+ "intentVersion": 7,
+ "status": "draft, not yet accepted",
+ "intents": {
+  "scaled": {
+   "id": "e1c6e64f-9a0c-4d77-80bb-11a8e563feeb",
+   "revision": 1,
+   "title": "Amounts are the recipe's, scaled to guests"
+  },
+  "more": {
+   "id": "92f1f6f9-c7cb-4218-9d18-0bd7bd0f6f16",
+   "revision": 1,
+   "title": "Try another store until there is enough"
+  },
+  "approved": {
+   "id": "5efcfe6e-54c4-4f4e-9ece-1b783887e4d0",
+   "revision": 1,
+   "title": "No shopping until I approve the list"
+  }
+ },
+ "stages": [
+  {
+   "id": "take",
+   "title": "Take in"
+  },
+  {
+   "id": "list",
+   "title": "Make the list"
+  },
+  {
+   "id": "shop",
+   "title": "Shop"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "read",
+   "title": "Read the recipe",
+   "stage": "take",
+   "actorType": "Agent",
+   "actorTier": "small model",
+   "microtasks": [
+    {
+     "text": "Read each ingredient and its amount",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Find how many the recipe serves and how many guests you have",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "scaled"
+   ],
+   "entry": "You give a recipe and a number of guests",
+   "outcomes": [
+    "all there",
+    "something missing"
+   ]
+  },
+  {
+   "id": "ask",
+   "title": "Fill in what is missing",
+   "stage": "take",
+   "actorType": "HitL",
+   "actorTier": "you",
+   "microtasks": [
+    {
+     "text": "See what could not be read, such as how many the recipe serves",
+     "actorType": "HitL"
+    },
+    {
+     "text": "Add it, or drop the recipe",
+     "actorType": "HitL"
+    }
+   ],
+   "intents": [
+    "scaled"
+   ],
+   "outcomes": [
+    "added",
+    "drop"
+   ]
+  },
+  {
+   "id": "scale",
+   "title": "Scale the amounts",
+   "stage": "list",
+   "actorType": "Agent",
+   "actorTier": "code",
+   "microtasks": [
+    {
+     "text": "Multiply each amount by guests divided by servings",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "scaled"
+   ]
+  },
+  {
+   "id": "check",
+   "title": "Check the list",
+   "stage": "list",
+   "actorType": "Agent",
+   "actorTier": "code and a separate model call",
+   "microtasks": [
+    {
+     "text": "Compare every ingredient in the recipe with the list",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Recalculate each amount in code",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Count the tries used",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "scaled"
+   ],
+   "outcomes": [
+    "matches",
+    "try again",
+    "still wrong"
+   ]
+  },
+  {
+   "id": "fix",
+   "title": "Fix a wrong line",
+   "stage": "list",
+   "actorType": "HitL",
+   "actorTier": "you",
+   "microtasks": [
+    {
+     "text": "See the recipe line beside the list line",
+     "actorType": "HitL"
+    },
+    {
+     "text": "Say what the recipe line means, or drop the recipe",
+     "actorType": "HitL"
+    }
+   ],
+   "intents": [
+    "scaled"
+   ],
+   "outcomes": [
+    "fixed",
+    "drop"
+   ]
+  },
+  {
+   "id": "approve",
+   "title": "Approve the list",
+   "stage": "list",
+   "actorType": "HitL",
+   "actorTier": "you",
+   "microtasks": [
+    {
+     "text": "Read the list beside the recipe",
+     "actorType": "HitL"
+    },
+    {
+     "text": "Approve it, change the recipe or guests, or drop it",
+     "actorType": "HitL"
+    }
+   ],
+   "intents": [
+    "scaled",
+    "approved"
+   ],
+   "outcomes": [
+    "approve",
+    "change",
+    "drop"
+   ]
+  },
+  {
+   "id": "shop",
+   "title": "Mark what you found",
+   "stage": "shop",
+   "actorType": "HitL",
+   "actorTier": "you",
+   "microtasks": [
+    {
+     "text": "At a store, mark each item: enough, some (how much) or none",
+     "actorType": "HitL"
+    },
+    {
+     "text": "Finish the visit, or stop shopping",
+     "actorType": "HitL"
+    }
+   ],
+   "intents": [
+    "scaled",
+    "more",
+    "approved"
+   ],
+   "outcomes": [
+    "all found",
+    "still short",
+    "stop"
+   ]
+  },
+  {
+   "id": "another",
+   "title": "Keep what is short for another store",
+   "stage": "shop",
+   "actorType": "Agent",
+   "actorTier": "code",
+   "microtasks": [
+    {
+     "text": "Subtract what you found from each amount",
+     "actorType": "Agent"
+    },
+    {
+     "text": "List only what is still short, and say to try another store",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "scaled",
+    "more"
+   ]
+  },
+  {
+   "id": "done",
+   "title": "Shopping complete",
+   "stage": "shop",
+   "actorType": "Agent",
+   "actorTier": "code",
+   "microtasks": [
+    {
+     "text": "Record that enough of everything was found",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "more"
+   ],
+   "end": "done"
+  },
+  {
+   "id": "stopped",
+   "title": "Stopped while short",
+   "stage": "shop",
+   "actorType": "Agent",
+   "actorTier": "code",
+   "microtasks": [
+    {
+     "text": "Record what is still short",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "more"
+   ],
+   "end": "partly done: stopped with items short"
+  },
+  {
+   "id": "dropped",
+   "title": "Dropped",
+   "stage": "list",
+   "actorType": "Agent",
+   "actorTier": "code",
+   "microtasks": [
+    {
+     "text": "Record that the recipe was dropped",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "scaled"
+   ],
+   "end": "dropped: no list",
+   "graphic": false
+  }
+ ],
+ "handoffs": [
+  {
+   "from": "read",
+   "to": "scale",
+   "when": "all there"
+  },
+  {
+   "from": "read",
+   "to": "ask",
+   "when": "something missing"
+  },
+  {
+   "from": "ask",
+   "to": "read",
+   "when": "added"
+  },
+  {
+   "from": "ask",
+   "to": "dropped",
+   "when": "drop"
+  },
+  {
+   "from": "scale",
+   "to": "check"
+  },
+  {
+   "from": "check",
+   "to": "approve",
+   "when": "matches"
+  },
+  {
+   "from": "check",
+   "to": "scale",
+   "when": "try again"
+  },
+  {
+   "from": "check",
+   "to": "fix",
+   "when": "still wrong"
+  },
+  {
+   "from": "fix",
+   "to": "scale",
+   "when": "fixed"
+  },
+  {
+   "from": "fix",
+   "to": "dropped",
+   "when": "drop"
+  },
+  {
+   "from": "approve",
+   "to": "shop",
+   "when": "approve"
+  },
+  {
+   "from": "approve",
+   "to": "read",
+   "when": "change"
+  },
+  {
+   "from": "approve",
+   "to": "dropped",
+   "when": "drop"
+  },
+  {
+   "from": "shop",
+   "to": "done",
+   "when": "all found"
+  },
+  {
+   "from": "shop",
+   "to": "another",
+   "when": "still short"
+  },
+  {
+   "from": "shop",
+   "to": "stopped",
+   "when": "stop"
+  },
+  {
+   "from": "another",
+   "to": "shop"
+  }
+ ],
+ "rewriteLimit": 2
+}
