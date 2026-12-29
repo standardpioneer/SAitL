@@ -1,0 +1,3 @@
+# Test material and results stay out of git.
+*
+!.gitignore

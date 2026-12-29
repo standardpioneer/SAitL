@@ -6,6 +6,7 @@ description: Design and revise workflows from declarative intents, with workflow
 # Workflow Orchestrator Skill
 
 > Extended examples and authoring conventions live in [examples-and-conventions.md](references/examples-and-conventions.md).
+> Before a run, read [notes-from-first-runs.md](references/notes-from-first-runs.md): advice, not rules.
 
 ## Purpose
 
