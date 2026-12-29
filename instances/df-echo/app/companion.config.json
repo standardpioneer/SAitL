@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "name": "saitl-df-echo",
+  "storage": "remote",
+  "accountId": "b22fa15694f8fbaa0d46ac881d00f486",
+  "d1DatabaseId": "72e0c30c-4ae7-4e55-acac-988519b52c8e",
+  "kvNamespaceId": "0d03457e5f9f4904bd933cf5625dbc02",
+  "ports": {
+    "app": 4248,
+    "auth": 8857,
+    "api": 8858
+  },
+  "deployment": {
+    "siteOrigin": "https://df-echo.datafundamentals.com",
+    "zoneName": "datafundamentals.com",
+    "accessAudience": "94856ae836089ff05ca1d62cb5cfb661abc48a4eb04dfbf9740b54144931a6f7"
+  }
+}

@@ -58,13 +58,33 @@ function freeSlot(): number {
   return slot;
 }
 
-/** The app as its owner has it, with their changes, without anything installed or generated. */
+/**
+ * The app's files as its owner has them, with their changes, without anything installed or generated.
+ * A my-... instance is ignored by this repository, where Git lists nothing in it. So the app is also
+ * listed as a repository of its own, where only its own ignore rules apply.
+ */
+export function appFiles(from: string): string[] {
+  const list = (git: string[]) => {
+    const result = spawnSync('git', [...git, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+      {cwd: from, encoding: 'utf8'});
+    if (result.status !== 0) throw new Stop(`Cannot list the files of ${from}:\n${result.stderr}`);
+    return result.stdout.split('\0');
+  };
+  const own = mkdtempSync(join(tmpdir(), 'saitl-copy-'));
+  try {
+    const made = spawnSync('git', ['init', '--quiet', '--bare', own], {encoding: 'utf8'});
+    if (made.status !== 0) throw new Stop(`Cannot list the files of ${from}:\n${made.stderr}`);
+    const files = new Set([...list([]), ...list([`--git-dir=${own}`, `--work-tree=${from}`])]);
+    return [...files].filter((file) => file && existsSync(join(from, file)));
+  } finally {
+    rmSync(own, {recursive: true, force: true});
+  }
+}
+
 function copyApp(source: string, target: string): void {
   const from = join(directory(source), 'app');
-  const list = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
-    {cwd: from, encoding: 'utf8'});
-  if (list.status !== 0) throw new Stop(`Cannot list the files of ${from}:\n${list.stderr}`);
-  const files = list.stdout.split('\0').filter((file) => file && existsSync(join(from, file)));
+  const files = appFiles(from);
+  if (!files.includes('companion.config.json')) throw new Stop(`${from} is not a whole app. Nothing was changed.`);
   // Ignored by Git because it holds email addresses, and needed to run the app.
   files.push('companion.users.json');
   for (const file of files) {
@@ -254,10 +274,13 @@ Files and data still say '${from}' wherever they name it. To publish:
   pnpm deploy:companion-app --apply-migrations`);
 }
 
-try {
-  await main();
-} catch (error) {
-  if (!(error instanceof Stop)) throw error;
-  console.error(`\nStopped: ${error.message}`);
-  process.exitCode = 1;
+// Not when a test imports this file.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    await main();
+  } catch (error) {
+    if (!(error instanceof Stop)) throw error;
+    console.error(`\nStopped: ${error.message}`);
+    process.exitCode = 1;
+  }
 }

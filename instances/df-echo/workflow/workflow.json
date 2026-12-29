@@ -1,0 +1,330 @@
+{
+ "instance": "df-echo",
+ "intentVersion": 8,
+ "status": "draft, not yet accepted",
+ "intents": {
+  "approve": {
+   "id": "95604c50-1e5d-42bf-88ac-c6be78c0fa57",
+   "revision": 1,
+   "title": "Not done until I approve it"
+  },
+  "faithful": {
+   "id": "9f12c7a8-ebff-45e3-85f0-df0ebf165a61",
+   "revision": 1,
+   "title": "Only what the note says"
+  },
+  "one": {
+   "id": "7fb275c8-b041-4731-b26d-97632760fc3a",
+   "revision": 1,
+   "title": "Exactly one sentence"
+  },
+  "short": {
+   "id": "deb18144-b079-448a-bd17-d41898631034",
+   "revision": 1,
+   "title": "No more than 25 words"
+  }
+ },
+ "stages": [
+  {
+   "id": "take",
+   "title": "Take in"
+  },
+  {
+   "id": "write",
+   "title": "Write"
+  },
+  {
+   "id": "approve",
+   "title": "Approve"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "capture",
+   "title": "Read the note",
+   "stage": "take",
+   "actorType": "Agent",
+   "actorTier": "code",
+   "microtasks": [
+    {
+     "text": "Read the note and keep a copy",
+     "actorType": "Agent"
+    },
+    {
+     "text": "See whether it has any text",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "faithful"
+   ],
+   "entry": "You give a note",
+   "outcomes": [
+    "has text",
+    "empty"
+   ]
+  },
+  {
+   "id": "nothing",
+   "title": "Say the note is empty",
+   "stage": "take",
+   "actorType": "Agent",
+   "actorTier": "code",
+   "microtasks": [
+    {
+     "text": "Say there is nothing to summarize",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "faithful"
+   ],
+   "end": "waiting: the note is empty"
+  },
+  {
+   "id": "draft",
+   "title": "Write the sentence",
+   "stage": "write",
+   "actorType": "Agent",
+   "actorTier": "small model",
+   "microtasks": [
+    {
+     "text": "Write one sentence from the note alone",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Keep it to 25 words, leaving points out if needed",
+     "actorType": "Agent"
+    },
+    {
+     "text": "On a rewrite, fix each problem named",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "faithful",
+    "one",
+    "short"
+   ]
+  },
+  {
+   "id": "check",
+   "title": "Check the sentence",
+   "stage": "write",
+   "actorType": "Agent",
+   "actorTier": "code and a separate model call",
+   "microtasks": [
+    {
+     "text": "Count the sentences and words in code; more than 25 words fails",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Find anything the note does not say, with a model",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Fail a sentence where leaving something out changes what stays, such as dropping 'only'",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Count the rewrites used",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "faithful",
+    "one",
+    "short"
+   ],
+   "outcomes": [
+    "passes",
+    "rewrite",
+    "still failing"
+   ]
+  },
+  {
+   "id": "review",
+   "title": "Approve the sentence",
+   "stage": "approve",
+   "actorType": "HitL",
+   "actorTier": "you",
+   "microtasks": [
+    {
+     "text": "Read the note and the sentence",
+     "actorType": "HitL"
+    },
+    {
+     "text": "Approve, ask for a change, or drop",
+     "actorType": "HitL"
+    }
+   ],
+   "intents": [
+    "approve",
+    "faithful",
+    "one",
+    "short"
+   ],
+   "outcomes": [
+    "approve",
+    "change",
+    "drop",
+    "no answer"
+   ]
+  },
+  {
+   "id": "stuck",
+   "title": "Fix a failing sentence",
+   "stage": "approve",
+   "actorType": "HitL",
+   "actorTier": "you",
+   "microtasks": [
+    {
+     "text": "Read what failed",
+     "actorType": "HitL"
+    },
+    {
+     "text": "Say how to fix it, or drop it. A failing sentence cannot be approved",
+     "actorType": "HitL"
+    }
+   ],
+   "intents": [
+    "approve",
+    "faithful",
+    "one",
+    "short"
+   ],
+   "outcomes": [
+    "fix",
+    "drop",
+    "no answer"
+   ]
+  },
+  {
+   "id": "done",
+   "title": "Keep the approved sentence",
+   "stage": "approve",
+   "actorType": "Agent",
+   "actorTier": "code",
+   "microtasks": [
+    {
+     "text": "Save the sentence exactly as approved",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "approve"
+   ],
+   "end": "done"
+  },
+  {
+   "id": "dropped",
+   "title": "Record that it was dropped",
+   "stage": "approve",
+   "actorType": "Agent",
+   "actorTier": "code",
+   "microtasks": [
+    {
+     "text": "Record the drop",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "approve"
+   ],
+   "end": "partly done: dropped, no summary",
+   "graphic": false
+  },
+  {
+   "id": "waiting",
+   "title": "Keep it waiting",
+   "stage": "approve",
+   "actorType": "Agent",
+   "actorTier": "code",
+   "microtasks": [
+    {
+     "text": "Leave it unapproved. Silence is never approval",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "approve"
+   ],
+   "end": "waiting: no approval yet",
+   "graphic": false
+  }
+ ],
+ "handoffs": [
+  {
+   "from": "capture",
+   "to": "draft",
+   "when": "has text"
+  },
+  {
+   "from": "capture",
+   "to": "nothing",
+   "when": "empty"
+  },
+  {
+   "from": "draft",
+   "to": "check"
+  },
+  {
+   "from": "check",
+   "to": "review",
+   "when": "passes"
+  },
+  {
+   "from": "check",
+   "to": "draft",
+   "when": "rewrite"
+  },
+  {
+   "from": "check",
+   "to": "stuck",
+   "when": "still failing"
+  },
+  {
+   "from": "review",
+   "to": "done",
+   "when": "approve"
+  },
+  {
+   "from": "review",
+   "to": "draft",
+   "when": "change"
+  },
+  {
+   "from": "review",
+   "to": "dropped",
+   "when": "drop"
+  },
+  {
+   "from": "review",
+   "to": "waiting",
+   "when": "no answer"
+  },
+  {
+   "from": "stuck",
+   "to": "draft",
+   "when": "fix"
+  },
+  {
+   "from": "stuck",
+   "to": "dropped",
+   "when": "drop"
+  },
+  {
+   "from": "stuck",
+   "to": "waiting",
+   "when": "no answer"
+  }
+ ],
+ "rewriteLimit": 2,
+ "title": "Practice: shorten a note to one sentence",
+ "purpose": "Nothing is sent or published. This only tests that your note reaches a model and comes back to you for approval.",
+ "steps": [
+  "You paste any short note, real or made up.",
+  "A model writes one sentence of up to 25 words, using only what you wrote. Some points will be left out.",
+  "You say whether it is true to your note."
+ ]
+}

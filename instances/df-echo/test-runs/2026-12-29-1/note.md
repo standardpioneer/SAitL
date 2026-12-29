@@ -1,0 +1,1 @@
+Garden club met Tuesday. The spring plant sale moves to April 12 because the church lot is being repaved. Rosa will ask the library if we can use their lawn, not confirmed yet. We have about 60 tomato seedlings, fewer peppers than last year. Volunteers needed for the morning shift only.

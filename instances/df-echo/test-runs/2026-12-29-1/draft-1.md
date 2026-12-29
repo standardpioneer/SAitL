@@ -1,0 +1,1 @@
+The garden club's spring plant sale is moving to April 12 because of church lot repaving, with the library lawn still to be asked about, about 60 tomato seedlings but fewer peppers than last year on hand, and volunteers needed only for the morning shift.
