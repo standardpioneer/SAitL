@@ -164,7 +164,7 @@ The Admin asked for Run, Workflow, Admin, left to right: the person's work first
 
 ## my-echo kept as df-echo, 2026-12-29
 
-A `my-...` instance is ignored by Git, so it is never saved. Copying it to `df-` is how one is kept; per the Admin, that is what the `df-` prefix is for. `df-echo` was copied with its intents, workflow and runs, and deployed to https://df-echo.datafundamentals.com. Signed out, `/` answers and `/api/workflow`, `/api/intents` and `/api/runs` redirect to Cloudflare Access. Not yet confirmed signed in.
+A `my-...` instance is ignored by Git, so it is never saved. Copying it to `df-` is how one is kept; per the Admin, that is what the `df-` prefix is for. `df-echo` was copied with its intents, workflow and runs, and deployed to https://df-echo.datafundamentals.com. Signed out, `/` answers and `/api/workflow`, `/api/intents` and `/api/runs` redirect to Cloudflare Access. The Admin confirmed signing in, after the fix below.
 
 - The copy script copied almost nothing from a `my-...` source, for the same reason builds were stale: Git lists no files in an ignored folder. Fixed in `copy-instance.ts`, with a test.
 - Test-run records are not copied by the script; they were copied by hand.
