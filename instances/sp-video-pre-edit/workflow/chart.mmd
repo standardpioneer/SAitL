@@ -1,0 +1,30 @@
+%% sp-video-pre-edit workflow, from intents version 21. Rare paths are omitted.
+flowchart TD
+  give[/"Give the video and topic"/]
+  store["Store the source"]
+  words["Transcribe with word timing"]
+  screen["Read the picture"]
+  find["Find the demo"]
+  mark["Decide what to cut"]
+  render["Render a new video"]
+  check["Check the output"]
+  deliver["Deliver video and report"]
+  watch[/"Watch, and ask again if needed"/]
+  done["Finished"]
+  start_give(["You ask for an edit"]) --> give
+  give --> store
+  store --> words
+  words --> screen
+  screen --> find
+  find -->|found| mark
+  mark --> render
+  render --> check
+  check -->|passes| deliver
+  check -->|fix| mark
+  check -->|still failing| deliver
+  deliver --> watch
+  watch -->|good| done
+  watch -->|something wrong| mark
+  watch -->|no comment| done
+  classDef you fill:#f6d98f,stroke:#7a5a00,color:#000
+  class give,watch you

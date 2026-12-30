@@ -1,0 +1,505 @@
+{
+ "instance": "sp-video-pre-edit",
+ "intentVersion": 21,
+ "status": "draft, not yet accepted",
+ "intents": {
+  "helps": {
+   "id": "7f3718ed-fcb9-4687-a2ea-e8b624764a1c",
+   "revision": 1,
+   "title": "Keep only what helps the student"
+  },
+  "doubt": {
+   "id": "17e6abde-352f-4cc4-97bc-12326cc40769",
+   "revision": 1,
+   "title": "When in doubt, remove"
+  },
+  "topic": {
+   "id": "2657672c-ac4d-45ea-b544-21b486151408",
+   "revision": 1,
+   "title": "Cover the topic I name"
+  },
+  "chitchat": {
+   "id": "b329f8e6-7c2c-450c-a452-94d5130dd44d",
+   "revision": 1,
+   "title": "No chit-chat"
+  },
+  "lasttake": {
+   "id": "185ad7c5-0970-4958-a3bb-d920d84c46d6",
+   "revision": 1,
+   "title": "Only the last take"
+  },
+  "visible": {
+   "id": "79784eb1-d0e7-4524-91ee-a4e718e571ad",
+   "revision": 1,
+   "title": "What must be seen stays"
+  },
+  "commands": {
+   "id": "bd1031f5-5dc7-4862-a047-13e6725fc0c2",
+   "revision": 1,
+   "title": "Spoken editing commands obeyed"
+  },
+  "include": {
+   "id": "db223eff-61ef-40e8-8cde-f4c7abf780d9",
+   "revision": 1,
+   "title": "What I mark to include stays"
+  },
+  "source": {
+   "id": "2c038883-00fe-4c69-b2fc-8d61434527a0",
+   "revision": 1,
+   "title": "Source never changed"
+  },
+  "versions": {
+   "id": "20ce40b5-a0d5-4444-8393-23c667be4de5",
+   "revision": 1,
+   "title": "Never replace an output"
+  },
+  "noapproval": {
+   "id": "484f874c-8ac1-43e3-bd39-9ab77004320f",
+   "revision": 1,
+   "title": "Video without waiting for approval"
+  },
+  "redo": {
+   "id": "eaa69d81-09e7-4586-ad18-30acc0bc49b4",
+   "revision": 1,
+   "title": "Say what is wrong, get another"
+  },
+  "notranscript": {
+   "id": "6a67d904-ebf9-4858-bace-ef65d2ea875b",
+   "revision": 1,
+   "title": "Transcript is optional"
+  },
+  "filler": {
+   "id": "159d2805-312a-4a8e-86c2-34d2fd6f6dc0",
+   "revision": 1,
+   "title": "No throwaway words"
+  },
+  "clean": {
+   "id": "2bb86403-e9e1-40b8-a22f-210d36836f1c",
+   "revision": 1,
+   "title": "Clean cuts"
+  },
+  "removed": {
+   "id": "18379053-b2ad-4379-8816-8201ff12a09d",
+   "revision": 1,
+   "title": "Show what was removed"
+  },
+  "counts": {
+   "id": "ac369ced-af4b-42ff-9856-322dc61ef88d",
+   "revision": 1,
+   "title": "Throwaway word counts"
+  }
+ },
+ "stages": [
+  {
+   "id": "take",
+   "title": "Take in"
+  },
+  {
+   "id": "understand",
+   "title": "Understand"
+  },
+  {
+   "id": "edit",
+   "title": "Decide cuts"
+  },
+  {
+   "id": "render",
+   "title": "Render"
+  },
+  {
+   "id": "review",
+   "title": "Review"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "give",
+   "title": "Give the video and topic",
+   "stage": "take",
+   "actorType": "HitL",
+   "actorTier": "you",
+   "microtasks": [
+    {
+     "text": "Upload the video",
+     "actorType": "HitL"
+    },
+    {
+     "text": "Name the demo topic",
+     "actorType": "HitL"
+    },
+    {
+     "text": "Add a transcript if there is one",
+     "actorType": "HitL"
+    },
+    {
+     "text": "Add any special instructions",
+     "actorType": "HitL"
+    }
+   ],
+   "intents": [
+    "topic",
+    "include",
+    "notranscript"
+   ],
+   "entry": "You ask for an edit"
+  },
+  {
+   "id": "store",
+   "title": "Store the source",
+   "stage": "take",
+   "actorType": "Agent",
+   "actorTier": "code",
+   "microtasks": [
+    {
+     "text": "Keep the upload as a read-only master",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "source"
+   ]
+  },
+  {
+   "id": "words",
+   "title": "Transcribe with word timing",
+   "stage": "understand",
+   "actorType": "Agent",
+   "actorTier": "speech model",
+   "microtasks": [
+    {
+     "text": "Make a transcript that times each word",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Where a transcript was given, take speaker names from it",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "notranscript",
+    "filler",
+    "clean",
+    "counts"
+   ]
+  },
+  {
+   "id": "screen",
+   "title": "Read the picture",
+   "stage": "understand",
+   "actorType": "Agent",
+   "actorTier": "vision model",
+   "microtasks": [
+    {
+     "text": "Note when the screen shows something the student needs",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Note when nothing useful is on screen",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "helps",
+    "visible"
+   ]
+  },
+  {
+   "id": "find",
+   "title": "Find the demo",
+   "stage": "understand",
+   "actorType": "Agent",
+   "actorTier": "frontier model",
+   "microtasks": [
+    {
+     "text": "Find the stretches about the named topic",
+     "actorType": "Agent"
+    },
+    {
+     "text": "If the match is unsure, take the closest and say it is a guess",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "topic",
+    "noapproval"
+   ],
+   "outcomes": [
+    "found",
+    "no demo"
+   ]
+  },
+  {
+   "id": "nodemo",
+   "title": "Say no demo was found",
+   "stage": "understand",
+   "actorType": "Agent",
+   "actorTier": "code",
+   "microtasks": [
+    {
+     "text": "Say what the video does contain",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Ask for another topic or video",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "topic"
+   ],
+   "end": "waiting: no demo in the video",
+   "graphic": false
+  },
+  {
+   "id": "mark",
+   "title": "Decide what to cut",
+   "stage": "edit",
+   "actorType": "Agent",
+   "actorTier": "frontier model",
+   "microtasks": [
+    {
+     "text": "Carry out spoken editing commands, and cut the commands",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Keep only the last take",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Cut chit-chat and anything that does not help",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Cut when in doubt",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Where the picture matters but the words do not, mute and keep the picture",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Cut or mute throwaway words and stutters",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Keep what was marked to be included",
+     "actorType": "Agent"
+    },
+    {
+     "text": "On a redo, apply what you said was wrong",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "helps",
+    "doubt",
+    "topic",
+    "chitchat",
+    "lasttake",
+    "visible",
+    "commands",
+    "include",
+    "filler",
+    "redo"
+   ]
+  },
+  {
+   "id": "render",
+   "title": "Render a new video",
+   "stage": "render",
+   "actorType": "Agent",
+   "actorTier": "code",
+   "microtasks": [
+    {
+     "text": "Cut between words, never through one",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Write a new file, leaving the source and earlier outputs alone",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "clean",
+    "source",
+    "versions"
+   ]
+  },
+  {
+   "id": "check",
+   "title": "Check the output",
+   "stage": "render",
+   "actorType": "Agent",
+   "actorTier": "separate model",
+   "microtasks": [
+    {
+     "text": "Listen for clipped words and choppy joins",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Look for chit-chat, old takes, commands and throwaway words left in",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Count the fix attempts; after two, deliver and list what is wrong",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "helps",
+    "chitchat",
+    "lasttake",
+    "commands",
+    "filler",
+    "clean",
+    "noapproval"
+   ],
+   "outcomes": [
+    "passes",
+    "fix",
+    "still failing"
+   ]
+  },
+  {
+   "id": "deliver",
+   "title": "Deliver video and report",
+   "stage": "review",
+   "actorType": "Agent",
+   "actorTier": "code",
+   "microtasks": [
+    {
+     "text": "Offer the new video",
+     "actorType": "Agent"
+    },
+    {
+     "text": "List what was removed and why",
+     "actorType": "Agent"
+    },
+    {
+     "text": "Count throwaway words for each demonstrator",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "noapproval",
+    "removed",
+    "counts",
+    "versions"
+   ]
+  },
+  {
+   "id": "watch",
+   "title": "Watch, and ask again if needed",
+   "stage": "review",
+   "actorType": "HitL",
+   "actorTier": "you",
+   "microtasks": [
+    {
+     "text": "Watch the video",
+     "actorType": "HitL"
+    },
+    {
+     "text": "Say what is wrong, or nothing",
+     "actorType": "HitL"
+    }
+   ],
+   "intents": [
+    "redo",
+    "noapproval"
+   ],
+   "outcomes": [
+    "good",
+    "something wrong",
+    "no comment"
+   ]
+  },
+  {
+   "id": "done",
+   "title": "Finished",
+   "stage": "review",
+   "actorType": "Agent",
+   "actorTier": "code",
+   "microtasks": [
+    {
+     "text": "Keep the video and its report",
+     "actorType": "Agent"
+    }
+   ],
+   "intents": [
+    "versions"
+   ],
+   "end": "done"
+  }
+ ],
+ "handoffs": [
+  {
+   "from": "give",
+   "to": "store"
+  },
+  {
+   "from": "store",
+   "to": "words"
+  },
+  {
+   "from": "words",
+   "to": "screen"
+  },
+  {
+   "from": "screen",
+   "to": "find"
+  },
+  {
+   "from": "find",
+   "to": "mark",
+   "when": "found"
+  },
+  {
+   "from": "find",
+   "to": "nodemo",
+   "when": "no demo"
+  },
+  {
+   "from": "mark",
+   "to": "render"
+  },
+  {
+   "from": "render",
+   "to": "check"
+  },
+  {
+   "from": "check",
+   "to": "deliver",
+   "when": "passes"
+  },
+  {
+   "from": "check",
+   "to": "mark",
+   "when": "fix"
+  },
+  {
+   "from": "check",
+   "to": "deliver",
+   "when": "still failing"
+  },
+  {
+   "from": "deliver",
+   "to": "watch"
+  },
+  {
+   "from": "watch",
+   "to": "done",
+   "when": "good"
+  },
+  {
+   "from": "watch",
+   "to": "mark",
+   "when": "something wrong"
+  },
+  {
+   "from": "watch",
+   "to": "done",
+   "when": "no comment"
+  }
+ ],
+ "rewriteLimit": 2
+}

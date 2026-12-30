@@ -1,0 +1,123 @@
+import type {Cut, EditChoices, TimedTranscript} from '@df/types';
+
+/** A word or a silence, with the stretch of the video that goes if it is removed. */
+export interface Item {
+  from: number;
+  to: number;
+  text: string;
+  speaker: number;
+  pause: boolean;
+  /** Which block it is in, or -1. */
+  block: number;
+  /** The throwaway and pause reasons on it. */
+  types: string[];
+}
+
+export interface WordType {
+  key: string;
+  label: string;
+  /** Whether it is removed until someone says otherwise. */
+  on: boolean;
+}
+
+/** Words that are often real speech start switched off. */
+const builtIn: (WordType & {match?: string[]})[] = [
+  {key: 'um', label: '"um", "uh", "er", "ah", "hmm"', on: true, match: ['um', 'uh', 'er', 'ah', 'eh', 'hmm']},
+  {key: 'stutter', label: 'Stutters and doubled words', on: true},
+  {key: 'you know', label: '"you know"', on: true, match: ['you know']},
+  {key: 'i mean', label: '"I mean"', on: true, match: ['i mean']},
+  {key: 'pause', label: 'Silences of 2 seconds or more', on: true},
+  {key: 'like', label: '"like"', on: false, match: ['like']},
+  {key: 'so', label: '"so"', on: false, match: ['so']},
+  {key: 'right', label: '"right"', on: false, match: ['right']},
+  {key: 'okay', label: '"okay"', on: false, match: ['okay', 'ok']},
+  {key: 'yeah', label: '"yeah"', on: false, match: ['yeah']},
+];
+
+export const noChoices = (): EditChoices => ({switched: {}, items: {}, custom: [], note: ''});
+
+export const wordTypes = (choices: EditChoices): WordType[] => [
+  ...builtIn,
+  ...choices.custom.map((phrase) => ({key: `own:${phrase}`, label: `"${phrase}" (yours)`, on: true})),
+];
+
+const plain = (word: string) => word.toLowerCase().replace(/[^a-z0-9' -]/g, '').replace(/-+$/, '');
+
+export function buildItems(transcript: TimedTranscript, blocks: Cut[], custom: string[] = []): Item[] {
+  const items: Item[] = [
+    ...transcript.words.map(([from, text, speaker]) => ({from, text, speaker, pause: false})),
+    ...transcript.pauses.map(([from, to]) => ({from, text: `${Math.round(to - from)}s silence`, speaker: -1, pause: true})),
+  ]
+    .sort((a, b) => a.from - b.from)
+    .map((item) => ({...item, to: 0, block: -1, types: item.pause ? ['pause'] : ([] as string[])}));
+
+  // Each item runs to the start of the next, so removed time is never counted twice.
+  items.forEach((item, i) => {
+    item.to = items[i + 1]?.from ?? transcript.sourceSeconds;
+    item.block = blocks.findIndex((cut) => item.from >= cut.from && item.from < cut.to);
+  });
+  if (items.length) items[0].from = 0;
+
+  const said = items.map((item) => (item.pause ? '' : plain(item.text)));
+  const phrases = [
+    ...builtIn.flatMap((type) => (type.match ?? []).map((phrase) => ({key: type.key, words: phrase.split(' ')}))),
+    ...custom.map((phrase) => ({key: `own:${phrase}`, words: phrase.split(/\s+/).map(plain)})),
+  ];
+  items.forEach((item, i) => {
+    if (item.pause) return;
+    for (const {key, words} of phrases) {
+      if (words.every((word, n) => said[i + n] === word)) {
+        words.forEach((_, n) => items[i + n].types.push(key));
+      }
+    }
+    const next = items[i + 1];
+    const doubled = next && !next.pause && next.speaker === item.speaker && said[i] !== '' && said[i] === said[i + 1];
+    if (doubled || /[a-z]-$/i.test(item.text)) item.types.push('stutter');
+  });
+  return items;
+}
+
+export const blockKey = (index: number) => `block:${index}`;
+
+export const isOn = (choices: EditChoices, key: string, types: WordType[]): boolean =>
+  choices.switched[key] ?? (key.startsWith('block:') || Boolean(types.find((type) => type.key === key)?.on));
+
+/** Removed if any reason on it is switched on. A choice about the single item always wins. */
+export function isRemoved(item: Item, index: number, choices: EditChoices, types: WordType[]): boolean {
+  const own = choices.items[index];
+  if (own) return own === 'cut';
+  if (item.block >= 0 && isOn(choices, blockKey(item.block), types)) return true;
+  return item.types.some((key) => isOn(choices, key, types));
+}
+
+/** The stretches of the source that are left, with neighbours joined. */
+export function keptIntervals(items: Item[], removed: boolean[]): [number, number][] {
+  const kept: [number, number][] = [];
+  items.forEach((item, i) => {
+    if (removed[i] || item.to <= item.from) return;
+    const last = kept[kept.length - 1];
+    if (last && item.from - last[1] < 0.001) last[1] = item.to;
+    else kept.push([item.from, item.to]);
+  });
+  return kept;
+}
+
+/**
+ * Cuts or restores a stretch at once. Restoring leaves the ums and silences inside it marked, so that
+ * bringing back a sentence does not bring back its throwaway words.
+ */
+export function paint(
+  items: Item[], choices: EditChoices, types: WordType[], indices: number[], cut: boolean
+): EditChoices['items'] {
+  const next = {...choices.items};
+  for (const i of indices) {
+    delete next[i];
+    if (cut) next[i] = 'cut';
+    else {
+      const item = items[i];
+      const onItsOwn = item.types.some((key) => isOn(choices, key, types));
+      if (!onItsOwn && isRemoved(item, i, {...choices, items: next}, types)) next[i] = 'keep';
+    }
+  }
+  return next;
+}

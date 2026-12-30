@@ -12,6 +12,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--dir", "instances/df-recipe/app", "dev"],
       "port": 4268
+    },
+    {
+      "name": "sp-video-pre-edit",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "instances/sp-video-pre-edit/app", "dev:with-renderer"],
+      "port": 4278
     }
   ]
 }
