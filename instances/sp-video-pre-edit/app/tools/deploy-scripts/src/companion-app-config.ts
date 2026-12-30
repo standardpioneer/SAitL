@@ -15,6 +15,8 @@ export interface Settings {
   kvNamespaceId: string;
   ports: {app: number; auth: number; api: number};
   deployment: {siteOrigin: string; zoneName: string; accessAudience: string};
+  /** A container in Cloudflare transcribes and renders when no Mac helper is running. */
+  cloudProcessing?: boolean;
 }
 
 export interface Users {
@@ -109,7 +111,12 @@ export function placeholderProblems(config: CompanionConfig, environment: Enviro
   return problems;
 }
 
-export function createWranglerConfigs(config: CompanionConfig, environment: Environment = 'production') {
+export function createWranglerConfigs(
+  config: CompanionConfig,
+  environment: Environment = 'production',
+  /** Running the container on a developer's machine needs Docker, so it is asked for. */
+  localContainers = process.env.CLOUD_PROCESSING === '1'
+) {
   validateConfig(config);
   const isLocal = environment === 'local';
   const remote = isLocal && config.storage === 'remote' ? {remote: true} : {};
@@ -131,6 +138,21 @@ export function createWranglerConfigs(config: CompanionConfig, environment: Envi
       ? {access: {dev: {aud: accessAudience, identity: config.localIdentity}}}
       : {routes: [route(path)]}),
   });
+
+  const processing = config.cloudProcessing && (!isLocal || localContainers);
+  // Paths are from the API Worker's folder, where the generated config is written.
+  const processor = {
+    durable_objects: {bindings: [{name: 'PROCESSOR', class_name: 'Processor'}]},
+    migrations: [{tag: 'v1', new_sqlite_classes: ['Processor']}],
+    containers: [{
+      class_name: 'Processor',
+      image: '../../../../cloud/Dockerfile',
+      image_build_context: '../../../..',
+      instance_type: 'standard-4',
+      max_instances: 1,
+    }],
+    triggers: {crons: ['*/2 * * * *']},
+  };
 
   return {
     // Serves the built page. The API and auth routes above take their paths ahead of it.
@@ -158,6 +180,7 @@ export function createWranglerConfigs(config: CompanionConfig, environment: Envi
       kv_namespaces: [{binding: 'KV', id: config.kvNamespaceId, ...remote}],
       // Models cannot be simulated. An app with local storage stays usable without a sign-in.
       ...(needsAccount ? {ai: {binding: 'AI', ...remote}} : {}),
+      ...(processing ? processor : {}),
     },
     auth: shared('auth', '/cf-auth/_protected/*'),
   };

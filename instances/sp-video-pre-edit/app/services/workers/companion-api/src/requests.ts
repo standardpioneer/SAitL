@@ -44,10 +44,10 @@ interface Row {
   created_at: string;
 }
 
-const videoKey = (id: string) => `requests/${id}/source`;
-const transcriptKey = (id: string) => `requests/${id}/transcript`;
+export const videoKey = (id: string) => `requests/${id}/source`;
+export const transcriptKey = (id: string) => `requests/${id}/transcript`;
 const stored = ['cuts', 'words', 'choices'];
-const storedKey = (id: string, name: string) => `requests/${id}/${name}`;
+export const storedKey = (id: string, name: string) => `requests/${id}/${name}`;
 const partCount = (size: number) => Math.ceil(size / PART_BYTES);
 
 /** Returns null when the path is not a request route. */
@@ -55,7 +55,9 @@ export async function handleRequests(
   request: Request,
   db: D1Database,
   bucket: VideoBucket,
-  author: string
+  author: string,
+  /** Whether a container in Cloudflare does the work when no helper is running. */
+  cloud = false
 ): Promise<Response | null> {
   const path = new URL(request.url).pathname;
   if (path === '/api/requests') {
@@ -64,7 +66,7 @@ export async function handleRequests(
     return null;
   }
   if (path === '/api/renderer' && request.method === 'PUT') {
-    await save(bucket, HELPER_KEY, {seenAt: Date.now()});
+    await saveJson(bucket, HELPER_KEY, {seenAt: Date.now()});
     return jsonResponse({seen: true});
   }
   const match = path.match(/^\/api\/requests\/([^/]+)(?:\/(transcript|complete|cuts|words|choices|source|render|transcribe|videos(?:\/(\d+)(?:\/(complete|\d+))?)?|parts\/(\d+)))?$/);
@@ -83,7 +85,7 @@ export async function handleRequests(
     return version ? addVersion(request, bucket, row, Number(version), step) : null;
   }
   if (action === 'source' && request.method === 'GET') return download(bucket, row);
-  if (action === 'render' || action === 'transcribe') return job(request, bucket, row, action);
+  if (action === 'render' || action === 'transcribe') return job(request, bucket, row, action, cloud);
   if (action === 'transcript' && request.method === 'GET') return zoomTranscript(bucket, row);
   // A finished upload is the master copy, and is never written over.
   if (row.status !== 'uploading') throw new HttpError(409, 'already-uploaded');
@@ -235,7 +237,7 @@ function validCuts({sourceSeconds, cuts, judgmentCalls, words}: Record<string, u
   return true;
 }
 
-interface Version {
+export interface Version {
   n: number;
   seconds: number;
   bytes: number;
@@ -243,9 +245,9 @@ interface Version {
   choices: unknown;
 }
 
-const versionKey = (id: string, n: number) => `requests/${id}/videos/${n}`;
+export const versionKey = (id: string, n: number) => `requests/${id}/videos/${n}`;
 
-async function versions(bucket: VideoBucket, row: Row): Promise<Version[]> {
+export async function versions(bucket: VideoBucket, row: {id: string}): Promise<Version[]> {
   const list = await bucket.get(storedKey(row.id, 'videos'));
   return list ? JSON.parse(await list.text()) : [];
 }
@@ -281,8 +283,8 @@ async function addVersion(
   const {parts, seconds, choices} = body as {parts: UploadedPart[]; seconds: number; choices: unknown};
   if (!Array.isArray(parts) || !parts.length) throw new HttpError(400, 'invalid-parts');
   const {size} = await upload.complete(parts);
-  list.push({n, seconds, bytes: size, createdAt: new Date().toISOString(), choices});
-  await bucket.put(storedKey(row.id, 'videos'), new TextEncoder().encode(JSON.stringify(list)).buffer as ArrayBuffer);
+  await saveJson(bucket, storedKey(row.id, 'videos'),
+    [...list, {n, seconds, bytes: size, createdAt: new Date().toISOString(), choices}]);
   return jsonResponse({n}, 201);
 }
 
@@ -318,13 +320,26 @@ const HELPER_KEY = 'requests/renderer-seen';
 /** The helper reports every 20 seconds; after this long without a word it is taken to be stopped. */
 const HELPER_QUIET_MS = 60_000;
 
-async function save(bucket: VideoBucket, key: string, value: unknown): Promise<void> {
+export async function saveJson(bucket: VideoBucket, key: string, value: unknown): Promise<void> {
   await bucket.put(key, new TextEncoder().encode(JSON.stringify(value)).buffer as ArrayBuffer);
 }
 
-async function read<T>(bucket: VideoBucket, key: string): Promise<T | null> {
+export async function readJson<T>(bucket: VideoBucket, key: string): Promise<T | null> {
   const stored = await bucket.get(key);
   return stored ? (JSON.parse(await stored.text()) as T) : null;
+}
+
+export async function helperRunning(bucket: VideoBucket): Promise<boolean> {
+  const helper = await readJson<{seenAt: number}>(bucket, HELPER_KEY);
+  return Boolean(helper && Date.now() - helper.seenAt < HELPER_QUIET_MS);
+}
+
+export interface Job {
+  state: 'waiting' | 'working' | 'failed' | null;
+  message: string;
+  /** Who is doing it, and when they last said so, so that the Mac and the cloud do not both. */
+  by?: 'helper' | 'cloud';
+  at?: number;
 }
 
 async function download(bucket: VideoBucket, row: Row): Promise<Response> {
@@ -342,25 +357,36 @@ async function zoomTranscript(bucket: VideoBucket, row: Row): Promise<Response> 
 }
 
 /**
- * Work for the helper, either a version to render or the words to transcribe: POST by a person to ask
+ * Work on a recording, either a version to render or the words to transcribe: POST by a person to ask
  * for it, PUT by the helper as it goes.
  */
-async function job(request: Request, bucket: VideoBucket, row: Row, name: string): Promise<Response> {
-  const key = `requests/${row.id}/${name}`;
-  let current = (await read<{state: string | null; message: string}>(bucket, key)) ?? {state: null, message: ''};
+async function job(
+  request: Request,
+  bucket: VideoBucket,
+  row: Row,
+  name: string,
+  cloud: boolean
+): Promise<Response> {
+  const key = storedKey(row.id, name);
+  let current = (await readJson<Job>(bucket, key)) ?? {state: null, message: ''};
   if (request.method === 'POST' && current.state !== 'waiting' && current.state !== 'working') {
     current = {state: 'waiting', message: ''};
-    await save(bucket, key, current);
+    await saveJson(bucket, key, current);
   } else if (request.method === 'PUT') {
     const body = await jsonBody(request);
     if (!['working', 'failed', 'done'].includes(body.state as string)) throw new HttpError(400, 'invalid-state');
-    current = {state: body.state === 'done' ? null : (body.state as string), message: String(body.message ?? '')};
-    await save(bucket, key, current);
+    current = {
+      state: body.state === 'done' ? null : (body.state as Job['state']),
+      message: String(body.message ?? ''),
+      by: 'helper',
+      at: Date.now(),
+    };
+    await saveJson(bucket, key, current);
   }
-  const helper = await read<{seenAt: number}>(bucket, HELPER_KEY);
   return jsonResponse({
     ...current,
-    helperRunning: Boolean(helper && Date.now() - helper.seenAt < HELPER_QUIET_MS),
+    // What the screens ask is whether anything will do the work.
+    helperRunning: cloud || (await helperRunning(bucket)),
     ...(name === 'transcribe' ? {done: Boolean(await bucket.get(storedKey(row.id, 'words')))} : {}),
   });
 }

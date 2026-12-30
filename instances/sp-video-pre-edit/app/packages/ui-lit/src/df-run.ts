@@ -86,8 +86,9 @@ export class DfRun extends SignalWatcher(LitElement) {
           <h2>Edit a demo video</h2>
           <p>Give a raw recording with a demo in it. The aim is a shorter video that keeps only what
             teaches a bootcamp student the task.</p>
-          <p>Once uploaded, its words are transcribed on the Mac. Claude, an AI, then reads them with your topic
-            and instructions and marks what to leave out. You change the marks, then make the video.</p>
+          <p>Once uploaded, its words are transcribed, by your Mac if its helper is running and otherwise in
+            Cloudflare. Claude, an AI, then reads them with your topic and instructions and marks what to leave
+            out. You change the marks, then make the video.</p>
         </div>
         ${error ? html`<p class="error" role="alert">${error}</p>` : nothing}
         <form @submit=${this.submit}>

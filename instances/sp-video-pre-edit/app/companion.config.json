@@ -13,6 +13,7 @@
   "deployment": {
     "siteOrigin": "https://sp-video-pre-edit.standardpioneer.com",
     "zoneName": "standardpioneer.com",
-    "accessAudience": "000000000000000000000000000000000000000000000000000000000000f001"
-  }
+    "accessAudience": "cd8a8aba3b9a32294391b7776c3f20d501b86e9c804c41a241d2953c22a57ac9"
+  },
+  "cloudProcessing": true
 }

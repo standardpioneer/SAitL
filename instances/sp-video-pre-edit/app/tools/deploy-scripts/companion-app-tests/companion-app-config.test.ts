@@ -72,6 +72,14 @@ describe('Companion App settings', () => {
     expect(createWranglerConfigs(config).api).toHaveProperty('ai', {binding: 'AI'});
   });
 
+  it('adds the processing container when deploying, and locally only when asked', () => {
+    const cloud = {...config, cloudProcessing: true};
+    expect(createWranglerConfigs(cloud).api).toHaveProperty('containers.0.instance_type', 'standard-4');
+    expect(createWranglerConfigs(cloud, 'local', false).api).not.toHaveProperty('containers');
+    expect(createWranglerConfigs(cloud, 'local', true).api).toHaveProperty('durable_objects');
+    expect(createWranglerConfigs({...config, cloudProcessing: false}).api).not.toHaveProperty('containers');
+  });
+
   it('deploys with KV, routes in the zone, and names unique to the instance', () => {
     const {api, auth} = createWranglerConfigs(config);
     expect([api.name, auth.name]).toEqual(['my-process-api', 'my-process-auth']);

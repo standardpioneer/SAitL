@@ -59,7 +59,8 @@ function render(id, file) {
 /** Cuts that are already there are left alone: choices already made refer to them by position. */
 async function blocks(request, transcript) {
   const path = `requests/${request.id}/cuts`;
-  if (await (await call(path)).json()) return;
+  const existing = await (await call(path)).json();
+  if (existing && !existing.pending) return;
   let proposed;
   try {
     const {intents} = await (await call('intents')).json();
@@ -78,11 +79,21 @@ async function blocks(request, transcript) {
   await put(path, proposed);
 }
 
+/** A container in Cloudflare has this job and has said so lately. */
+const heldByCloud = ({state, by, at}) => state === 'working' && by === 'cloud' && Date.now() - at < 30 * 60_000;
+
 /** Transcribes an upload that has no words yet. After a failure it waits to be asked again. */
 async function words(request) {
   const path = `requests/${request.id}/transcribe`;
-  const {state, done} = await (await call(path)).json();
-  if (done || state === 'failed') return;
+  const job = await (await call(path)).json();
+  if (job.done) {
+    // Words transcribed in the cloud still need their blocks, which only this Mac can propose.
+    if ((await (await call(`requests/${request.id}/cuts`)).json())?.pending) {
+      await blocks(request, await (await call(`requests/${request.id}/words`)).json());
+    }
+    return;
+  }
+  if (job.state === 'failed' || heldByCloud(job)) return;
   await put(path, {state: 'working'});
   try {
     const zoom = request.transcriptSaved ? await (await call(`requests/${request.id}/transcript`)).text() : '';
@@ -106,7 +117,9 @@ for (;;) {
     for (const request of requests.filter((item) => item.status === 'ready')) {
       await words(request);
       const path = `requests/${request.id}/render`;
-      const {state} = await (await call(path)).json();
+      const job = await (await call(path)).json();
+      const {state} = job;
+      if (heldByCloud(job)) continue;
       // "working" when this starts means the helper was stopped part way through.
       if (state !== 'waiting' && !(first && state === 'working')) continue;
       await put(path, {state: 'working'});

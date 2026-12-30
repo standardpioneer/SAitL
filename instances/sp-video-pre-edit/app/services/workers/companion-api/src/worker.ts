@@ -3,6 +3,7 @@ import {HttpError, jsonBody, jsonResponse, text} from './http';
 import {handleWorkflow} from './workflow';
 import {handleIntents} from './intents';
 import {handleRequests, type VideoBucket} from './requests';
+import {kickProcessor, type ProcessorNamespace} from './cloud';
 import {handleModels, type AiBinding} from './models';
 
 const PHOTO_LIMIT_BYTES = 12 * 1024 * 1024;
@@ -58,10 +59,13 @@ export interface WorkerEnv {
   KV?: KVNamespace;
   AI?: AiBinding;
   ALLOWED_USERS: string;
+  /** Present when a container in Cloudflare processes recordings. */
+  PROCESSOR?: ProcessorNamespace;
 }
 
 export interface WorkerContext {
   access?: AccessBinding;
+  waitUntil?(promise: Promise<unknown>): void;
 }
 
 interface ExampleKvRecord {
@@ -77,7 +81,13 @@ export default {
   fetch(request: Request, env: WorkerEnv, context: WorkerContext): Promise<Response> {
     return handleRequest(request, env, context);
   },
+  // Catches what nothing asked for at once, such as work left when the Mac helper was stopped.
+  scheduled(_event: unknown, env: WorkerEnv): Promise<void> {
+    return kickProcessor(env.PROCESSOR);
+  },
 };
+
+export {Processor} from './cloud';
 
 export async function handleRequest(
   request: Request,
@@ -127,8 +137,14 @@ export async function handleRequest(
     const intents = await handleIntents(request, env.DB, identity);
     if (intents) return intents;
 
-    const requests = await handleRequests(request, env.DB, env.STORAGE as unknown as VideoBucket, identity);
-    if (requests) return requests;
+    const requests = await handleRequests(
+      request, env.DB, env.STORAGE as unknown as VideoBucket, identity, Boolean(env.PROCESSOR));
+    if (requests) {
+      // A finished upload, or a person asking for a version or another try.
+      const asked = request.method === 'POST' && /\/(complete|render|transcribe)$/.test(url.pathname);
+      if (asked && requests.ok) context.waitUntil?.(kickProcessor(env.PROCESSOR));
+      return requests;
+    }
 
     const models = await handleModels(request, env.AI);
     if (models) return models;

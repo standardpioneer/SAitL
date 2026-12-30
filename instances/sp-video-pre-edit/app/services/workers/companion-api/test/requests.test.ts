@@ -147,7 +147,7 @@ describe('edit requests', () => {
     expect((await call('POST', path)).body.state).toBe('waiting');
     await handleRequest(new Request('https://example.com/api/renderer', {method: 'PUT'}), env, owner);
     await call('PUT', path, JSON.stringify({state: 'working'}));
-    expect((await call('POST', path)).body).toEqual({state: 'working', message: '', helperRunning: true});
+    expect((await call('POST', path)).body).toMatchObject({state: 'working', by: 'helper', helperRunning: true});
     expect((await call('PUT', path, JSON.stringify({state: 'done'}))).body.state).toBeNull();
     expect((await call('GET', `/${made.id}/source`)).body.error).toBe('no-source');
   });
@@ -169,5 +169,15 @@ describe('edit requests', () => {
     await call('DELETE', `/${made.id}`);
     expect(objects.size).toBe(0);
     expect((await call('GET', '')).body).toEqual([]);
+  });
+});
+
+describe('work on a recording', () => {
+  it('says who last had a job, and that something will do it when the cloud can', async () => {
+    const {body: made} = await ask();
+    expect((await call('PUT', `/${made.id}/render`, JSON.stringify({state: 'working'}))).body)
+      .toMatchObject({state: 'working', by: 'helper', helperRunning: false});
+    env.PROCESSOR = {idFromName: () => 'p', get: () => ({fetch: async () => new Response()})};
+    expect((await call('GET', `/${made.id}/render`)).body.helperRunning).toBe(true);
   });
 });
