@@ -136,15 +136,22 @@ describe(intent('eaa69d81'), () => {
 });
 
 describe(intent('79784eb1'), () => {
-  it('shows which removed words keep their picture, and counts that time', async () => {
+  const greyed = (root: ShadowRoot) => [...root.querySelectorAll('.w.gone')].map((word) => word.textContent);
+
+  it('says what takes the picture with it, and marks only that', async () => {
     const page = await editor();
-    // The second is inside the section about lunch, which is removed as a whole.
-    page.view.steps = {steps: [{from: 0, to: 0.4, what: 'Click Save'}, {from: 20, to: 22, what: 'Open the menu'}]};
-    await page.view.updateComplete;
-    expect([...page.root.querySelectorAll('.w.shown')].map((word) => word.textContent)).toEqual(['um']);
-    expect(page.text()).toContain('1 moments keep their picture');
-    expect(page.text()).toContain('Click Save');
-    expect(page.text()).not.toContain('Open the menu');
+    // The section about lunch is suggested for removal; the "um"s only go silent.
+    expect(greyed(page.root)).toEqual(['lunch', 'was', 'great']);
+    expect(page.removed()).toContain('um');
+    expect(page.text()).toContain('the picture plays on');
+    expect(page.text()).toContain('is cut, picture and sound');
+  });
+  it('counts only what is cut from the video as shortening it', async () => {
+    const page = await editor();
+    expect(page.text()).toContain('0:30 would become about 0:20');
+    await page.tick(/Remove this block/);
+    expect(page.text()).toContain('0:30 would become about 0:30');
+    expect(greyed(page.root)).toEqual([]);
   });
 });
 

@@ -1,57 +1,92 @@
-# Nightly Zoom download: plan
+# Nightly Zoom import: plan
 
-Status: proposal, 2026-12-30. Nothing here is built.
+Status: proposal, updated 2026-12-31. Nothing here is built.
 
-## What it does
+Intent 9accd6a0: "Each of my Zoom cloud recordings, of any length, is in the app by the next morning, transcribed and marked for editing, without my doing anything."
 
-Each night, new Zoom cloud recordings are copied into the app and appear on the Run screen, ready for a person to work on. Nothing is rendered until a person asks.
+## What your earlier downloader shows
 
-It can ship before cloud processing. Local development uses the same D1 and R2 as the deployed app, so the Mac helper will see downloaded recordings and transcribe them when it is running.
+`~/work/primary/dF/tools/zoom_meeting_downloader` was read, not used. Its secrets file was not opened.
+
+- A Server-to-Server OAuth app already works on your account, and has downloaded video. Scope it asks for: `cloud_recording:read:list_user_recordings:admin`.
+- Token: POST `https://zoom.us/oauth/token`, `grant_type=account_credentials`. List: GET `/v2/users/{id}/recordings`, at most 30 days per request, paged.
+- One meeting gives several files (MP4, M4A, transcript, timeline, chat, captions). We need one MP4 and the transcript.
+- Its log has 80 "401 Unauthorized" download failures. The likely cause is a token expiring during a long run (not confirmed), so ask for a fresh token for each recording and send it in the `Authorization` header, following redirects.
+- It also asks for a delete scope (the delete itself is commented out). The app needs one too, to clear Zoom after copying.
+
+## Volume and cost
+
+From the Seagate copies: October to December 2026 ran 7.5 to 10 hours, about 10 recordings and 2 to 5 GB a month.
+
+| Per month, about 9 hours | Estimate |
+|---|---|
+| Transcription and proposed cuts | about $1 |
+| Checking the screen for steps, only for videos you make | up to $4 to $8 |
+| Storage | grows about 3 GB a month, a few cents more each month |
 
 ## Flow
 
-1. A Cron Trigger on the API Worker runs once a night.
-2. It gets a Zoom token and lists recordings from the last 7 days. The overlap means a missed night, or a recording Zoom was still processing, is picked up later.
-3. It skips recordings already imported, and ones that do not qualify.
-4. For each new one, a Cloudflare Workflow copies the video into R2 in 20 MB parts, one step per part, so a failure resumes where it stopped.
-5. It stores Zoom's transcript if there is one (it supplies speaker names), then marks the request ready.
+1. The API Worker's existing schedule starts one Zoom check a night.
+2. It lists your recordings from the last 7 days. The overlap covers a missed night or a recording Zoom had not finished.
+3. It skips any already imported or deleted.
+4. The existing processing Durable Object copies each new MP4 into R2 in parts, resuming after a failure. No Workflow binding and no container is needed (the container has no internet).
+5. It stores Zoom's transcript (speaker names) and marks the request ready. Transcription and cuts then run as for an upload.
+6. When the copy is certain, it deletes the meeting's cloud recording from Zoom.
 
-## Choices (proposed defaults)
+## Deleting from Zoom (decided 2026-12-31)
 
-| Question | Default |
+Once a meeting is certainly stored in R2 it is deleted from Zoom, even if you later delete it from the app.
+
+- "Certain" means every video part of the meeting, and its transcript if Zoom has one, is in R2 with the size Zoom reports. Anything less, and nothing is deleted; it is tried again the next night.
+- The whole cloud recording goes: the other views, the separate sound file, chat and captions are not kept.
+- Proposed: move it to Zoom's trash (the API's default), which keeps it recoverable for 30 days, not delete it permanently.
+- Meetings that are skipped or not yet imported are left alone.
+- Name each recording by its meeting UUID, so a repeating meeting cannot lose a different occurrence.
+- Your earlier downloader will no longer find meetings the app has cleared, so the Seagate folder stops gaining them.
+
+## Choices
+
+| Question | Proposed |
 |---|---|
 | Whose recordings | Yours only |
-| Which meetings | Every length (decided 2026-12-30); a title skip list |
-| Which video view | Shared screen with speaker, then shared screen with gallery, shared screen, speaker |
-| Topic | The meeting title, editable before marking |
-| Deleted in the app | Stays deleted; not downloaded again |
-| Zoom's copy | Never changed or deleted |
+| Which meetings | Every length (decided 2026-12-30), with a title skip list |
+| Which video view | Shared screen with speaker, then with gallery, shared screen, speaker |
+| Topic | The meeting title, editable |
+| Screen check for steps | When a video is made (decided 2026-12-31); the delay is fine |
+| Old recordings | Not imported; only the last 7 days from the first night |
 
-## Changes to the code
+Meeting titles such as "Call" make a weak topic, so night-time cuts may need "Set up the cuts" again.
 
-- Migration: record each imported Zoom recording ID in its own table, so it survives deleting the request.
-- New `zoom.ts` in `companion-api`: token, list, filter, copy.
-- A `scheduled` handler and the Workflow class in the API Worker.
-- Cron and Workflow bindings go in `tools/deploy-scripts/src/companion-app-config.ts`. It generates the Wrangler config, so editing `wrangler.jsonc` alone has no effect.
-- UI: show the meeting date and "from Zoom"; a "Check Zoom now" button, which also makes testing possible without waiting a night.
-- A visible message when a night's run fails.
-- A regression test for each new intent.
+## Intents accepted and recorded 2026-12-31 (not built)
+
+- "Once a Zoom meeting is certainly stored in the app, it is deleted from Zoom, even if I later delete it from the app."
+- "The screen is checked for steps only when I make a video; a reasonable delay for that is fine."
+
+The second applies to uploads too: the editor lists no steps until a first video has been made.
+
+## Build order
+
+1. Screen first: imported recordings show their meeting date and "from Zoom"; "Check Zoom now"; when the last check ran and whether it failed. A test for each accepted intent.
+2. `zoom.ts` in `companion-api`: token, list, filter. A table of imported recording IDs that survives deletion.
+3. The copy into R2, then the check and the delete from Zoom, then the nightly trigger (in `tools/deploy-scripts/src/companion-app-config.ts`).
+4. Try on one real recording, with deleting switched off, and compare sizes before turning it and the nightly run on.
 
 ## What you do
 
-1. In the Zoom App Marketplace, create a Server-to-Server OAuth app (needs an admin or developer role on the Zoom account) with permission to list and read cloud recordings.
-2. In Zoom settings, turn on cloud recording and audio transcript.
-3. Store the account ID, client ID and client secret as Worker secrets yourself (`wrangler secret put`). Do not paste them into chat.
-4. Check Zoom's auto-delete setting. It must be longer than the 7-day window.
+1. In the Zoom App Marketplace, give a Server-to-Server app the list, read and delete recording scopes (your existing one, or a second one for the app).
+2. Set the three secrets yourself with `wrangler secret put`: `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET`. Do not paste them into chat.
+3. Check Zoom's auto-delete setting is longer than 7 days, and that audio transcript is on.
 
 ## Not yet confirmed
 
-The first test with a real token settles these. Zoom's reference pages could only be partly read.
+- The exact delete scope for a whole meeting's recording.
+- Whether Zoom downloads accept byte ranges. If not, the copy is one streamed upload, which cannot resume part way.
+- How long a large copy takes from Cloudflare.
 
-- The exact permission (scope) names.
-- That `download_url` accepts the app's token, and how it redirects.
-- That downloads support byte ranges. If not, step 4 becomes a single streamed copy.
-- The list limits (reported as one month per request, paged).
+## Before turning it on
+
+- Everyone allowed into the app sees every imported meeting.
+- Every meeting's words go to Anthropic without anyone asking (decided 2026-12-30).
 
 ## Cloud processing test, 2026-12-30
 

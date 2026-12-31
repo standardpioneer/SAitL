@@ -1,4 +1,4 @@
-import type {Cut, EditChoices, StepList, TimedTranscript, WordKind} from '@df/types';
+import type {Cut, EditChoices, TimedTranscript, WordKind} from '@df/types';
 
 /** A word or a silence, with the stretch of the video that goes if it is removed. */
 export interface Item {
@@ -151,45 +151,59 @@ export function paint(
   return next;
 }
 
-/** The stretches of the steps that are not otherwise kept: there the picture stays and the sound goes. */
-export function silenced(kept: [number, number][], steps: {from: number; to: number}[]): [number, number][] {
-  const out: [number, number][] = [];
-  let reached = 0;
-  for (const step of [...steps].sort((a, b) => a.from - b.from)) {
-    let from = Math.max(reached, step.from);
-    for (const [a, b] of kept) {
-      if (b <= from || a >= step.to) continue;
-      if (a > from) out.push([from, a]);
-      from = b;
-    }
-    if (from < step.to) out.push([from, step.to]);
-    reached = Math.max(reached, step.to);
-  }
-  return out;
-}
+/** A stretch you highlight this long, in seconds, takes its picture with it. */
+export const LONG = 5;
 
-/** The stretches that go as whole sections: blocks with nothing in them kept. */
-export function dropped(items: Item[], removed: boolean[]): [number, number][] {
-  const partly = new Set(items.filter((_, i) => !removed[i]).map((item) => item.block));
-  return keptIntervals(items, items.map((item) => item.block < 0 || partly.has(item.block)));
+/** The words and silences from "start" to "end", one list for each speaker's turn. */
+export function turnsOf(items: Item[], start: number, end: number): number[][] {
+  const turns: number[][] = [];
+  let speaker = -2;
+  for (let i = start; i < end; i++) {
+    const next = items[i].speaker;
+    if (!turns.length || (next >= 0 && next !== speaker)) turns.push([]);
+    if (next >= 0) speaker = next;
+    turns[turns.length - 1].push(i);
+  }
+  return turns;
 }
 
 /**
- * Where a step on screen may not take the picture with it: what is kept anyway, and the whole sections
- * that are removed. A step is only looked for, and only kept silently, outside these.
+ * Which removed words and silences take the picture with them: those of a suggested block you remove, of
+ * a whole turn, and of a long stretch you highlight. Anything else removed only goes silent.
  */
-export function settled(items: Item[], removed: boolean[]): [number, number][] {
-  return [...keptIntervals(items, removed), ...dropped(items, removed)].sort((a, b) => a[0] - b[0]);
+export function cutAway(items: Item[], removed: boolean[], choices: EditChoices): boolean[] {
+  const away = items.map((item, i) => removed[i] && item.block >= 0 && choices.switched[blockKey(item.block)] !== false);
+  const mine = (i: number) => choices.items[i] === 'cut';
+  // One click is one word or one silence, so it never cuts the picture.
+  const take = (run: number[]) => { if (run.length > 1) for (const i of run) away[i] = true; };
+  let run: number[] = [];
+  for (let i = 0; i <= items.length; i++) {
+    if (i < items.length && mine(i)) {
+      run.push(i);
+      continue;
+    }
+    if (run.length && items[run[run.length - 1]].to - items[run[0]].from >= LONG) take(run);
+    run = [];
+  }
+  let start = 0;
+  for (let i = 1; i <= items.length; i++) {
+    if (i < items.length && items[i].block === items[start].block) continue;
+    for (const turn of turnsOf(items, start, i)) if (turn.every(mine)) take(turn);
+    start = i;
+  }
+  return away;
 }
 
-/** The screen changes that the cuts as they stand make worth looking at, and that have not been. */
-export function unchecked(
-  transcript: TimedTranscript, blocks: Cut[], saved: EditChoices | null, list: StepList
-): {from: number; to: number}[] {
-  const choices = saved ?? noChoices();
-  const items = buildItems(transcript, blocks, choices.custom);
-  const types = wordTypes(choices);
-  const hidden = settled(items, items.map((item, i) => isRemoved(item, i, choices, types)));
-  const looked = new Set(list.looked);
-  return (list.changes ?? []).filter((change) => !looked.has(change.from) && silenced(hidden, [change]).length > 0);
+/** The stretches of the video that are neither heard nor cut: there the picture plays without sound. */
+export function silentStretches(
+  heard: [number, number][], cut: [number, number][], seconds: number
+): [number, number][] {
+  const silent: [number, number][] = [];
+  let reached = 0;
+  for (const [from, to] of [...heard, ...cut].sort((a, b) => a[0] - b[0])) {
+    if (from > reached) silent.push([reached, from]);
+    reached = Math.max(reached, to);
+  }
+  if (seconds > reached) silent.push([reached, seconds]);
+  return silent;
 }

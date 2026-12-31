@@ -1,5 +1,5 @@
 import {computed, signal} from '@lit-labs/signals';
-import type {CutList, EditChoices, EditRequest, TimedTranscript, StepList, EditRequestInput, EditRequestState, VideoVersion, JobStatus} from '@df/types';
+import type {CutList, EditChoices, EditRequest, TimedTranscript, EditRequestInput, EditRequestState, VideoVersion, JobStatus} from '@df/types';
 import {resolveBackendUrl} from '../utils/companion-app-backend-url.js';
 import {fetchWithStartupRetry} from '../utils/fetch-with-startup-retry.js';
 
@@ -62,15 +62,6 @@ export async function loadCutList(id: string): Promise<CutList | null> {
 /** Null until a word-timed transcript has been made. */
 export async function loadTimedTranscript(id: string): Promise<TimedTranscript | null> {
   return call<TimedTranscript | null>(`/api/requests/${id}/words`);
-}
-
-/** Null until the picture has been looked at. */
-export async function loadSteps(id: string): Promise<StepList | null> {
-  return call<StepList | null>(`/api/requests/${id}/steps`);
-}
-
-export async function loadLookStatus(id: string): Promise<JobStatus> {
-  return call<JobStatus>(`/api/requests/${id}/look`);
 }
 
 export async function loadEditChoices(id: string): Promise<EditChoices | null> {

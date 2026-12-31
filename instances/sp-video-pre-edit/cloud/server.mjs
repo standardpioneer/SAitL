@@ -7,8 +7,6 @@
  *   POST /audio        prepares the pieces; answers their times and the silences
  *   GET  /audio/:n     one piece, as MP3
  *   POST /render       starts a render from {transcript, cuts, choices}
- *   GET  /changes      when the picture changes
- *   GET  /picture?at   the picture at a moment, as base64 JPEG
  *   GET  /render       how it is going
  *   GET  /video?from&to   part of the finished video
  */
@@ -17,7 +15,6 @@ import {createReadStream, createWriteStream, mkdirSync, readFileSync, rmSync, st
 import {createServer} from 'node:http';
 import {pipeline} from 'node:stream/promises';
 import {promisify} from 'node:util';
-import {candidates, picture} from '../render/look.mjs';
 import {silencesFrom} from '../render/speech.mjs';
 
 const run = promisify(execFile);
@@ -96,11 +93,6 @@ const server = createServer(async (request, response) => {
     }
     if (url.pathname === '/audio' && request.method === 'POST') return send(await audio());
     if (piece && pieces[piece[1]]) return stream(`${work}/${piece[1]}.mp3`, 'audio/mpeg');
-    if (url.pathname === '/changes') return send(candidates(source));
-    if (url.pathname === '/picture') {
-      response.writeHead(200, {'content-type': 'text/plain'});
-      return response.end(picture(source, Number(url.searchParams.get('at'))));
-    }
     if (url.pathname === '/render' && request.method === 'POST') {
       startRender(await text(request));
       return send(render);

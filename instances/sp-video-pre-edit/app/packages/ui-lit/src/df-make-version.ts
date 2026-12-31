@@ -66,7 +66,7 @@ export class DfMakeVersion extends LitElement {
     if (this.failed) return `Could not reach the app. ${this.failed}`;
     const stopped = helperRunning ? '' : ' The helper on the Mac that renders is not running, so nothing will happen '
       + 'until it is started.';
-    if (state === 'waiting') return `Your new version is waiting to be rendered.${stopped}`;
+    if (state === 'waiting') return `Your new version is waiting to be made.${stopped}`;
     if (state === 'working') return `Rendering your new version. This takes a minute or two on the Mac, and about ten times as long in Cloudflare.${stopped}`;
     if (state === 'failed') return `The last version was not made. ${message}`;
     return `Makes a new video from your marks as they are now. Earlier versions are kept.${stopped}`;

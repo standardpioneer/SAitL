@@ -4,7 +4,7 @@ FROM node:22-trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 WORKDIR /job
 RUN echo '{"type":"module"}' > package.json
-COPY render/video.mjs render/speech.mjs render/look.mjs render/steps.mjs render/
+COPY render/video.mjs render/speech.mjs render/
 COPY app/packages/ui-lit/dist/marks.js app/packages/ui-lit/dist/
 COPY cloud/server.mjs cloud/make.mjs cloud/
 EXPOSE 8080

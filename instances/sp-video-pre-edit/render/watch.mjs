@@ -13,7 +13,6 @@ import {pipeline} from 'node:stream/promises';
 import {fileURLToPath} from 'node:url';
 import {proposeBlocks} from './blocks.mjs';
 import {transcribe} from './transcribe.mjs';
-import {findSteps} from './look.mjs';
 
 const args = process.argv.slice(2);
 const api = args.includes('--api') ? args[args.indexOf('--api') + 1] : 'http://localhost:8888';
@@ -80,30 +79,6 @@ async function blocks(request, transcript) {
   await put(path, proposed);
 }
 
-/**
- * Looks at the picture under the cuts for steps that must stay. "again" is for a video about to be made,
- * when cuts made since the last look may need one. Otherwise a video is looked at once, and not retried.
- */
-async function look(request, again = false) {
-  const path = `requests/${request.id}/look`;
-  const job = await (await call(path)).json();
-  if (heldByCloud(job) || (!again && (job.done || job.state === 'failed'))) return;
-  const read = async (name) => (await call(`requests/${request.id}/${name}`)).json();
-  const [transcript, cuts, choices, list] = await Promise.all(['words', 'cuts', 'choices', 'steps'].map(read));
-  if (!transcript) return;
-  try {
-    if (!list) await put(path, {state: 'working'});
-    const found = await findSteps(await source(request),
-      {topic: request.topic, transcript, cuts: cuts?.cuts ?? [], choices, list});
-    if (!found) return;
-    await put(`requests/${request.id}/steps`, found);
-    await put(path, {state: 'done'});
-  } catch (error) {
-    console.error(error);
-    await put(path, {state: 'failed', message: String(error.message).slice(0, 500)});
-  }
-}
-
 /** New cuts to suit what is now described. The list they replace is kept, to show what changed. */
 async function proposeAgain(request) {
   const path = `requests/${request.id}/propose`;
@@ -165,14 +140,12 @@ for (;;) {
     for (const request of requests.filter((item) => item.status === 'ready')) {
       await words(request);
       await proposeAgain(request);
-      await look(request);
       const path = `requests/${request.id}/render`;
       const job = await (await call(path)).json();
       const {state} = job;
       if (heldByCloud(job)) continue;
       // "working" when this starts means the helper was stopped part way through.
       if (state !== 'waiting' && !(first && state === 'working')) continue;
-      await look(request, true);
       await put(path, {state: 'working'});
       try {
         await render(request.id, await source(request));

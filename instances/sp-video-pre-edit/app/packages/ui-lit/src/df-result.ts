@@ -1,7 +1,7 @@
 import {css, html, LitElement, nothing} from 'lit';
 import {customElement, property, state} from 'lit/decorators.js';
-import type {CutList, EditChoices, JobStatus, StepList, TimedTranscript, VideoVersion} from '@df/types';
-import {askForTranscript, loadCutList, loadEditChoices, loadTimedTranscript, loadTranscribeStatus, loadLookStatus, loadSteps, loadVideoVersions,
+import type {CutList, EditChoices, JobStatus, TimedTranscript, VideoVersion} from '@df/types';
+import {askForTranscript, loadCutList, loadEditChoices, loadTimedTranscript, loadTranscribeStatus, loadVideoVersions,
   videoVersionUrl} from '@df/state';
 import './df-transcript.js';
 import './df-make-version.js';
@@ -20,8 +20,6 @@ export class DfResult extends LitElement {
   @state() declare private choices: EditChoices | null;
   @state() declare private versions: VideoVersion[];
   @state() declare private failed: string;
-  @state() declare private steps: StepList | null;
-  @state() declare private lookFailed: string;
   private timer: ReturnType<typeof setInterval> | undefined;
 
   constructor() {
@@ -35,8 +33,6 @@ export class DfResult extends LitElement {
     this.choices = null;
     this.versions = [];
     this.failed = '';
-    this.steps = null;
-    this.lookFailed = '';
   }
 
   static override styles = css`
@@ -60,7 +56,6 @@ export class DfResult extends LitElement {
     // While the words are awaited, keep looking.
     this.timer = setInterval(() => {
       if (this.job && !this.transcript) void this.load();
-      else if (this.transcript && !this.steps && !this.lookFailed) void this.loadPicture();
     }, 4000);
   }
 
@@ -81,25 +76,12 @@ export class DfResult extends LitElement {
         this.choices = choices;
         this.versions = versions;
         this.transcript = transcript;
-        void this.loadPicture();
       }
       if (id !== this.requestId) return;
       this.job = job;
       this.failed = '';
     } catch (error) {
       this.failed = (error as Error).message;
-    }
-  }
-
-  private async loadPicture(): Promise<void> {
-    const id = this.requestId;
-    try {
-      const [steps, job] = await Promise.all([loadSteps(id), loadLookStatus(id)]);
-      if (id !== this.requestId) return;
-      this.steps = steps;
-      this.lookFailed = job.state === 'failed' ? job.message : '';
-    } catch {
-      // Tried again shortly.
     }
   }
 
@@ -111,7 +93,6 @@ export class DfResult extends LitElement {
         ${this.videos()}
         <df-transcript .requestId=${this.requestId} .transcript=${this.transcript} .saved=${this.choices}
           .instructions=${this.instructions} @proposed=${this.reloadCuts}
-          .steps=${this.steps} .lookFailed=${this.lookFailed}
           .cuts=${this.cuts ?? {sourceSeconds: this.transcript.sourceSeconds, cuts: [], judgmentCalls: [], words: []}}
         ></df-transcript>
         <df-make-version .requestId=${this.requestId} @made=${this.reloadVersions}></df-make-version>`;
@@ -157,8 +138,6 @@ export class DfResult extends LitElement {
 
   private reloadVersions = async (): Promise<void> => {
     this.versions = await loadVideoVersions(this.requestId);
-    // Making a video may have looked at more of the picture.
-    await this.loadPicture();
   };
 }
 

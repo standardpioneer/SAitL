@@ -28,8 +28,8 @@ export function record(seconds: number, tones: Tone[], flash?: [number, number])
   return join(work, 'source.mov');
 }
 
-export function make(source: string, transcript: object, saved: object | null = null, cuts: object[] = [], steps: object[] = []) {
-  return makeVideo({source, transcript, saved, cuts: {cuts}, steps: {steps}, work: folder()}) as {video: string; seconds: number};
+export function make(source: string, transcript: object, saved: object | null = null, cuts: object[] = []) {
+  return makeVideo({source, transcript, saved, cuts: {cuts}, work: folder()}) as {video: string; seconds: number};
 }
 
 export function sound(file: string): Int16Array {

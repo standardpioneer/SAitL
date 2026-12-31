@@ -6,7 +6,7 @@ import {describe, expect, it} from 'vitest';
 import {handleRequest, type WorkerEnv} from '../../../services/workers/companion-api/src/worker';
 // @ts-expect-error: plain JavaScript run on the Mac.
 import {transcribe} from '../../../../render/transcribe.mjs';
-import {unchecked} from '../src/marks';
+import {Processor} from '../../../services/workers/companion-api/src/cloud';
 import {ids, intent} from './intents';
 import {brightest, digest, folder, heard, make, record, sound} from './video';
 
@@ -58,22 +58,32 @@ describe(intent('2bb86403'), () => {
 });
 
 describe(intent('79784eb1'), () => {
-  // That Claude recognizes a step is not tested here: it needs a real screen recording.
-  it('keeps the picture, without the sound, of a step shown while an "um" is said', () => {
-    const {video} = make(record(5, tones, [2.1, 2.4]), spoken, null, [], [{from: 2, to: 2.5, what: 'click'}]);
+  /** The picture turns white at "um", so it shows whether that moment's picture was kept. */
+  const flash = () => record(5, tones, [2.1, 2.4]);
+  const byHand = (...indices: number[]) =>
+    ({switched: {}, items: Object.fromEntries(indices.map((i) => [i, 'cut'])), custom: [], note: ''});
+
+  it('keeps the picture, without the sound, when I remove a single word', () => {
+    const {video, seconds} = make(flash(), spoken);
     expect(brightest(video)).toBeGreaterThan(200);
     expect(heard(video, 900)).toBeLessThan(0.05);
+    expect(seconds).toBe(5);
   });
-  it('takes the picture too when I remove the whole section', () => {
-    const {video} = make(record(5, tones, [2.1, 2.4]), spoken, null, [{from: 2, to: 3}], [{from: 2, to: 2.5, what: 'click'}]);
+  it('cuts picture and sound of a suggested block I remove', () => {
+    const {video} = make(flash(), spoken, null, [{from: 2, to: 3}]);
     expect(brightest(video)).toBeLessThan(100);
   });
-  it('looks for steps only under cuts within sections I keep, and each once', () => {
-    const transcript = {...spoken, words: spoken.words as [number, string, number][], pauses: []};
-    const list = {steps: [], changes: [{from: 0.6, to: 1}, {from: 2.1, to: 2.4}, {from: 3.1, to: 3.5}], looked: [] as number[]};
-    const section = [{from: 3, to: 5, why: 'off topic', what: ''}];
-    expect(unchecked(transcript, section, null, list)).toEqual([{from: 2.1, to: 2.4}]);
-    expect(unchecked(transcript, section, null, {...list, looked: [2.1]})).toEqual([]);
+  it('cuts picture and sound of a whole turn I remove', () => {
+    const words = [[0.5, 'open', 0], [2, 'go', 1], [2.5, 'on', 1], [3, 'settings', 0]];
+    const {video} = make(flash(), {...spoken, speakers: ['Dana', 'Sam'], words}, byHand(1, 2));
+    expect(brightest(video)).toBeLessThan(100);
+  });
+  it('cuts picture and sound of a long stretch I highlight, and not of a short one', () => {
+    const source = record(12, [], [2.1, 2.4]);
+    const words = [[0.5, 'open', 0], [2, 'the', 0], [4, 'old', 0], [7.5, 'menu', 0], [10, 'now', 0]];
+    const long = {...spoken, sourceSeconds: 12, words};
+    expect(brightest(make(source, long, byHand(1, 2)).video)).toBeLessThan(100);
+    expect(brightest(make(source, long, byHand(1)).video)).toBeGreaterThan(200);
   });
 });
 
@@ -185,5 +195,38 @@ describe('every intent', () => {
   it('has a test', () => {
     const source = ['product', 'editor', 'claude'].map((name) => readFileSync(new URL(`./${name}.intent.ts`, import.meta.url), 'utf8')).join('');
     expect(ids.filter((id) => !source.includes(`intent('${id}')`))).toEqual([]);
+  });
+});
+
+/** The cloud processor on one transcribed recording, noting what it takes on. */
+async function takenOn(files: Record<string, object>): Promise<string | undefined> {
+  const stored = new Map(Object.entries(files).map(([name, value]) => [`requests/a/${name}`, JSON.stringify(value)]));
+  let task: {kind: string} | undefined;
+  const get = async (key: string) => (stored.has(key) ? {text: async () => stored.get(key)!} : null);
+  await new Processor({
+    storage: {
+      get: async () => undefined, put: async (_: string, value: unknown) => { task ??= value as {kind: string}; },
+      delete: async () => true, getAlarm: async () => null, setAlarm: async () => {},
+    },
+  } as never, {
+    STORAGE: {get, put: async () => {}},
+    DB: {prepare: () => ({all: async () => ({results: [{id: 'a'}]}), bind: () => ({first: async () => null})})},
+  } as never).alarm();
+  return task?.kind;
+}
+
+describe(intent('7b3dcd1b'), () => {
+  const transcribed = {words: {...spoken, pauses: []}, cuts: {cuts: []}};
+  it('does not check the screen until a video is asked for', async () => {
+    expect(await takenOn(transcribed)).toBeUndefined();
+  });
+  it('makes the video without checking it', async () => {
+    expect(await takenOn({...transcribed, render: {state: 'waiting'}})).toBe('render');
+  });
+});
+
+describe(intent('830800d8'), () => {
+  it('is built', () => {
+    expect(existsSync(join(__dirname, '../../../services/workers/companion-api/src/zoom.ts')), 'not built').toBe(true);
   });
 });

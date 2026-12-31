@@ -2,10 +2,10 @@
 import {execFileSync} from 'node:child_process';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {buildItems, isRemoved, keptIntervals, dropped, noChoices, silenced, wordTypes} from '../app/packages/ui-lit/dist/marks.js';
+import {buildItems, isRemoved, cutAway, keptIntervals, noChoices, silentStretches, wordTypes} from '../app/packages/ui-lit/dist/marks.js';
 
 /** Writes the video into the folder "work"; "existing" is one already made, to be used instead. */
-export function makeVideo({source, transcript, cuts, saved, steps, work, existing}) {
+export function makeVideo({source, transcript, cuts, saved, work, existing}) {
   const choices = saved ?? noChoices();
   const items = buildItems(transcript, cuts?.cuts ?? [], choices.custom);
   const types = wordTypes(choices);
@@ -48,10 +48,11 @@ export function makeVideo({source, transcript, cuts, saved, steps, work, existin
     // However short: it holds something the editor shows as kept.
     else if (b > a) parts.push([a, b]);
   }
-  // Where a step the student needs is on screen and its words are removed, the picture stays without them.
-  // A section removed as a whole goes with its picture.
-  const settled = [...parts.map(([a, b]) => [a / FPS, b / FPS]), ...dropped(items, removed)].sort((x, y) => x[0] - y[0]);
-  for (const [from, to] of silenced(settled, steps?.steps ?? [])) {
+  // Removed words go silent and the picture plays on, except in what is cut from the video altogether.
+  const away = cutAway(items, removed, choices);
+  const heard = parts.map(([a, b]) => [a / FPS, b / FPS]);
+  const gone = keptIntervals(items, away.map((is) => !is));
+  for (const [from, to] of silentStretches(heard, gone, transcript.sourceSeconds)) {
     const [a, b] = [Math.round(from * FPS), Math.min(frames, Math.round(to * FPS))];
     if (b > a) parts.push([a, b, true]);
   }

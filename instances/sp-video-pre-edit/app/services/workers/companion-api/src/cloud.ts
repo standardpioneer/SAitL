@@ -5,8 +5,6 @@
  * nothing else, and is stopped when there is nothing left to do. Claude is given no tools.
  */
 import {promptFor, proposalFrom, schema, system, type Cut, type Transcript} from '../../../../../render/proposal.mjs';
-import {unchecked} from '../../../../../render/pending.mjs';
-import {BATCH, judge, schema as stepsSchema, system as stepsSystem} from '../../../../../render/steps.mjs';
 import {assemble, cuesFrom, PROMPT, ranAway} from '../../../../../render/speech.mjs';
 import type {D1Database} from './d1';
 import {activeIntents} from './intents';
@@ -67,17 +65,6 @@ export interface ProcessorEnv {
   AI: {run(model: string, input: Record<string, unknown>, options?: {gateway: {id: string}}): Promise<unknown>};
 }
 
-type Steps = Parameters<typeof unchecked>[3];
-
-interface Looking {
-  id: string;
-  changes: {from: number; to: number}[];
-  todo: {from: number; to: number}[];
-  looked: number[];
-  steps: Steps['steps'];
-  next: number;
-}
-
 interface Recording {
   id: string;
   transcript_saved: number;
@@ -87,7 +74,7 @@ interface Recording {
 
 export interface Task {
   id: string;
-  kind: 'transcribe' | 'render' | 'propose' | 'look';
+  kind: 'transcribe' | 'render' | 'propose';
   attempts: number;
   /** Set once the container has been given a render, which is then only watched. */
   started?: boolean;
@@ -124,8 +111,6 @@ export class Processor {
       if (task.kind === 'transcribe') {
         await this.transcribe(row);
         await this.finish(task);
-      } else if (task.kind === 'look') {
-        await this.look(row);
       } else if (task.kind === 'propose') {
         await this.proposeAgain(row);
         await this.finish(task);
@@ -164,16 +149,10 @@ export class Processor {
       }
       const propose = await readJson<Job>(this.bucket, storedKey(id, 'propose'));
       if (propose?.state === 'waiting' || propose?.state === 'working') return {id, kind: 'propose', attempts: 0};
-      const look = await readJson<Job>(this.bucket, storedKey(id, 'look'));
-      if (look?.state !== 'failed' && !(await this.bucket.get(storedKey(id, 'steps')))) {
-        return {id, kind: 'look', attempts: 0};
-      }
       const render = await readJson<Job>(this.bucket, storedKey(id, 'render'));
       // "working" here means a job that was cut short, by this or by a helper since stopped.
       if (render?.state === 'waiting' || render?.state === 'working') {
-        // Cuts made since the picture was looked at are looked at before the video is made.
-        const again = look?.state !== 'failed' && (await this.toLookAt(id)).length > 0;
-        return {id, kind: again ? 'look' : 'render', attempts: 0};
+        return {id, kind: 'render', attempts: 0};
       }
     }
     return null;
@@ -297,60 +276,6 @@ export class Processor {
     return proposalFrom(await this.answer(system, prompt, schema), transcript.sourceSeconds);
   }
 
-  private async found(id: string): Promise<{words: Transcript | null; cuts: Cut[]; choices: never; list: Steps | null}> {
-    const read = <T>(name: string) => readJson<T>(this.bucket, storedKey(id, name));
-    const [words, cuts, choices, list] = await Promise.all(
-      [read<Transcript>('words'), read<{cuts: Cut[]}>('cuts'), read<never>('choices'), read<Steps>('steps')]);
-    return {words, cuts: cuts?.cuts ?? [], choices: choices as never, list};
-  }
-
-  /** The screen changes under the cuts that have not been looked at, for a video already looked at once. */
-  private async toLookAt(id: string): Promise<{from: number; to: number}[]> {
-    const {words, cuts, choices, list} = await this.found(id);
-    return words && list ? unchecked(words, cuts, choices, list) : [];
-  }
-
-  /**
-   * Looks at what changes on screen under the cuts, keeping what has been found, so that a long recording
-   * can be handed on to a fresh alarm part way through.
-   */
-  private async look(row: Recording): Promise<void> {
-    const {words, cuts, choices, list} = await this.found(row.id);
-    if (!words) throw new Error('There is no word-timed transcript for this video.');
-    await this.load(row.id);
-    const saved = await this.ctx.storage.get<Looking>('looking');
-    let looking = saved?.id === row.id ? saved : null;
-    if (!looking) {
-      const changes = list
-        ? list.changes ?? []
-        : ((await (await this.ask('/changes')).json()) as {from: number; to: number}[]);
-      const known = list ?? {steps: [], changes, looked: []};
-      looking = {id: row.id, changes, todo: unchecked(words, cuts, choices, known),
-        looked: known.looked ?? [], steps: known.steps, next: 0};
-    }
-    const until = Date.now() + watch.forMs;
-    while (looking.next < looking.todo.length) {
-      if (Date.now() >= until) return this.ctx.storage.setAlarm(Date.now());
-      const some = looking.todo.slice(looking.next, looking.next + BATCH * 4);
-      const steps = await judge(some.map((change) => ({...change})), {
-        topic: row.topic,
-        words: words.words,
-        picturesOf: async ({from, to}: {from: number; to: number}) =>
-          Promise.all([from, to].map(async (at) => (await this.ask(`/picture?at=${at}`)).text())),
-        ask: (content: unknown) => this.answer(stepsSystem, content, stepsSchema),
-      });
-      looking = {...looking, next: looking.next + some.length, steps: [...looking.steps, ...steps],
-        looked: [...looking.looked, ...some.map(({from}) => from)]};
-      await this.ctx.storage.put('looking', looking);
-      await this.claim({id: row.id, kind: 'look', attempts: 0});
-    }
-    await saveJson(this.bucket, storedKey(row.id, 'steps'), {
-      changes: looking.changes, looked: looking.looked, steps: [...looking.steps].sort((a, b) => a.from - b.from),
-    });
-    await this.ctx.storage.delete('looking');
-    await this.finish({id: row.id, kind: 'look', attempts: 0});
-  }
-
   /** One question to Claude, answered in the shape asked for. */
   private async answer(instructions: string, content: unknown, shape: object): Promise<never> {
     const answer = (await this.env.AI.run(BLOCKS_MODEL, {
@@ -379,9 +304,9 @@ export class Processor {
   private async startRender(row: Recording): Promise<void> {
     await this.load(row.id);
     const read = (name: string) => readJson(this.bucket, storedKey(row.id, name));
-    const [transcript, cuts, choices, steps] = await Promise.all(['words', 'cuts', 'choices', 'steps'].map(read));
+    const [transcript, cuts, choices] = await Promise.all(['words', 'cuts', 'choices'].map(read));
     if (!transcript) throw new Error('There is no word-timed transcript for this video.');
-    await (await this.ask('/render', {method: 'POST', body: JSON.stringify({transcript, cuts, choices, steps})})).text();
+    await (await this.ask('/render', {method: 'POST', body: JSON.stringify({transcript, cuts, choices})})).text();
   }
 
   private async watchRender(task: Task): Promise<void> {
