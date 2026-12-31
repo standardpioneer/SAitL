@@ -1,15 +1,13 @@
-%% sp-video-pre-edit workflow, from intents version 34. Rare paths are omitted.
+%% sp-video-pre-edit workflow, from intents version 38. Rare paths are omitted.
 flowchart TD
   give[/"Upload a recording"/]
   import["Bring in new Zoom recordings"]
   store["Store the source"]
   words["Transcribe with word timing"]
-  screen["Read the picture"]
   find["Find the demo"]
   mark["Propose the cuts"]
   review["Check the proposed cuts"]
   edit[/"Edit the cuts, or just ask"/]
-  guard["Protect on-screen steps"]
   render["Make a new video"]
   check["Check the video"]
   deliver["Deliver the video and report"]
@@ -20,16 +18,14 @@ flowchart TD
   give --> store
   import --> store
   store --> words
-  words --> screen
-  screen --> find
+  words --> find
   find -->|found| mark
   mark --> review
   review -->|passes| edit
   review -->|fix| mark
   review -->|still failing| edit
   edit -->|describe changes| mark
-  edit -->|make the video| guard
-  guard --> render
+  edit -->|make the video| render
   render --> check
   check -->|passes| deliver
   check -->|fix| render

@@ -1,15 +1,15 @@
 # sp-video-pre-edit workflow
 
-Redesigned 2026-12-30 from intents version 34. Accepted 2026-12-31. Nothing carries it out.
+Designed 2026-12-30 from intents version 34 and accepted 2026-12-31. Redrawn 2026-12-31 from intents version 38, not yet reviewed. Nothing carries it out.
 
 `workflow.json` is the record saved to the app. `draw.mjs` draws `chart.mmd` from it. The tests check the design's shape, not a real run.
 
 ## What changed from the version 21 design
 
 - You edit the cuts, or just ask for the video. Nothing renders until you ask.
-- Zoom recordings come in each night (not built).
+- Zoom recordings come in each night and are then deleted from Zoom (neither built).
 - Content is checked before you see the cuts. After you ask, a fix can remake the video but never change the cuts.
-- On-screen steps are protected after your edit, so your own removals are covered too.
+- Removed words and short phrases go silent; blocks, whole turns and long stretches are cut. Nothing checks the screen.
 
 ## Assumed, not yet asked
 
@@ -20,7 +20,6 @@ Redesigned 2026-12-30 from intents version 34. Accepted 2026-12-31. Nothing carr
 
 ## Open
 
-- Decided 2026-12-30: if you remove a step the student needs, its sound goes and its picture stays. The intent about what you can remove now covers words only.
 - Which operations suit a phone.
 
 ## What the app does today

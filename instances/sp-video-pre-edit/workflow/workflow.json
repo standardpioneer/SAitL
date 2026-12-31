@@ -1,7 +1,7 @@
 {
   "instance": "sp-video-pre-edit",
-  "intentVersion": 34,
-  "status": "accepted 2026-12-31",
+  "intentVersion": 38,
+  "status": "redrawn 2026-12-31, not yet reviewed",
   "intents": {
     "helps": {
       "id": "7f3718ed-fcb9-4687-a2ea-e8b624764a1c",
@@ -30,8 +30,8 @@
     },
     "visible": {
       "id": "79784eb1-d0e7-4524-91ee-a4e718e571ad",
-      "revision": 2,
-      "title": "An on-screen step is never cut"
+      "revision": 4,
+      "title": "Small removals go silent, blocks are cut"
     },
     "commands": {
       "id": "bd1031f5-5dc7-4862-a047-13e6725fc0c2",
@@ -117,6 +117,16 @@
       "id": "4c71267a-55c4-4e29-a321-710d6eeb77e7",
       "revision": 2,
       "title": "Browser first, my computer optional"
+    },
+    "screencheck": {
+      "id": "7b3dcd1b-7914-4126-8700-c930d9797bdf",
+      "revision": 1,
+      "title": "No screen check before a video is asked for"
+    },
+    "zoomdelete": {
+      "id": "830800d8-8c22-4549-8c2a-0e08d3b247cd",
+      "revision": 1,
+      "title": "Stored meetings are deleted from Zoom"
     }
   },
   "stages": [
@@ -192,12 +202,17 @@
         {
           "text": "Take the topic from the meeting title",
           "actorType": "Agent"
+        },
+        {
+          "text": "Once a meeting is certainly stored, delete it from Zoom",
+          "actorType": "Agent"
         }
       ],
       "intents": [
         "zoom",
         "browser",
-        "topic"
+        "topic",
+        "zoomdelete"
       ],
       "entry": "Each night"
     },
@@ -243,27 +258,6 @@
         "noclip",
         "counts",
         "browser"
-      ]
-    },
-    {
-      "id": "screen",
-      "title": "Read the picture",
-      "stage": "understand",
-      "actorType": "Agent",
-      "actorTier": "vision model",
-      "microtasks": [
-        {
-          "text": "Note where the screen shows a step the student needs, such as a click",
-          "actorType": "Agent"
-        },
-        {
-          "text": "Do not count movement alone, such as scrolling",
-          "actorType": "Agent"
-        }
-      ],
-      "intents": [
-        "helps",
-        "visible"
       ]
     },
     {
@@ -412,6 +406,10 @@
           "actorType": "HitL"
         },
         {
+          "text": "Show which removals take the picture with them",
+          "actorType": "HitL"
+        },
+        {
           "text": "Raise or lower the throwaway cleanup",
           "actorType": "HitL"
         },
@@ -427,27 +425,12 @@
         "filler",
         "describe",
         "asked",
-        "browser"
+        "browser",
+        "visible"
       ],
       "outcomes": [
         "describe changes",
         "make the video"
-      ]
-    },
-    {
-      "id": "guard",
-      "title": "Protect on-screen steps",
-      "stage": "make",
-      "actorType": "Agent",
-      "actorTier": "vision model",
-      "microtasks": [
-        {
-          "text": "Where a removal falls on a needed step, silence the sound and keep the picture",
-          "actorType": "Agent"
-        }
-      ],
-      "intents": [
-        "visible"
       ]
     },
     {
@@ -459,6 +442,14 @@
       "microtasks": [
         {
           "text": "Make exactly what the editor shows",
+          "actorType": "Agent"
+        },
+        {
+          "text": "Silence removed words and short phrases, and let the picture play on",
+          "actorType": "Agent"
+        },
+        {
+          "text": "Cut picture and sound for a removed block, whole turn or long stretch",
           "actorType": "Agent"
         },
         {
@@ -484,7 +475,9 @@
         "smooth",
         "source",
         "versions",
-        "browser"
+        "browser",
+        "visible",
+        "screencheck"
       ]
     },
     {
@@ -603,10 +596,6 @@
     },
     {
       "from": "words",
-      "to": "screen"
-    },
-    {
-      "from": "screen",
       "to": "find"
     },
     {
@@ -645,12 +634,8 @@
     },
     {
       "from": "edit",
-      "to": "guard",
+      "to": "render",
       "when": "make the video"
-    },
-    {
-      "from": "guard",
-      "to": "render"
     },
     {
       "from": "render",

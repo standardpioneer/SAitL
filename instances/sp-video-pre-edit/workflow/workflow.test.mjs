@@ -29,13 +29,19 @@ const tests = {
   lasttake: () => { assert.ok(says('mark', /last take/)); assert.ok(says('review', /old takes/)); },
   commands: () => { assert.ok(says('mark', /editing commands/)); assert.ok(says('review', /commands/)); },
   include: () => { assert.ok(says('mark', /marked to be included/)); assert.ok(says('review', /inclusions/)); },
-  // Your own removals are checked against the picture too, so the guard sits after your edit.
-  visible: () => { assert.equal(reaches('render', {avoid: 'guard'}), false); assert.equal(reaches('guard', {avoid: 'edit'}), false); assert.ok(says('guard', /keep the picture/)); },
+  visible: () => {
+    assert.ok(says('render', /words and short phrases.*picture play on/));
+    assert.ok(says('render', /Cut picture and sound.*block, whole turn or long stretch/));
+    assert.ok(says('edit', /take the picture/));
+  },
+  // Nothing in this design reads the picture, before a video is asked for or after.
+  screencheck: () => assert.equal(graph.tasks.some((t) => t.actorTier === 'vision model'), false),
+  zoomdelete: () => assert.ok(says('import', /certainly stored, delete it from Zoom/)),
   source: () => { assert.equal(reaches('words', {avoid: 'store'}), false); assert.ok(says('render', /leaving the source/)); },
   versions: () => assert.ok(says('render', /new file.*earlier outputs/)),
   asked: () => {
     assert.equal(reaches('render', {blocked: (h) => h.when === 'make the video'}), false);
-    assert.equal(next('edit').find((h) => h.when === 'make the video').to, 'guard');
+    assert.equal(next('edit').find((h) => h.when === 'make the video').to, 'render');
   },
   describe: () => { assert.ok(next('edit').some((h) => h.to === 'mark')); assert.ok(says('edit', /your description changed/)); },
   notranscript: () => assert.ok(says('words', /Make a transcript/)),
