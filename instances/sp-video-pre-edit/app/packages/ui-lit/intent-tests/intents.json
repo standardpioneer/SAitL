@@ -1,0 +1,120 @@
+{
+  "version": 34,
+  "intents": [
+    {
+      "id": "a277aa0d-45d8-4515-a0be-dbb47213bda2",
+      "type": "invariant",
+      "statement": "I can keep or remove any words, from a whole block down to a single one, before a video is made."
+    },
+    {
+      "id": "4c71267a-55c4-4e29-a321-710d6eeb77e7",
+      "type": "invariant",
+      "statement": "The browser is the default for everything I do, including my phone where the operation suits it. Doing the work on my own computer is an option I choose, never the default."
+    },
+    {
+      "id": "83e35c1f-b729-463d-bc57-5f36bfe14c24",
+      "type": "invariant",
+      "statement": "The screen makes it plain to me that the transcript editor decides what is cut, and that describing what I want is an optional shortcut I can repeat."
+    },
+    {
+      "id": "9accd6a0-5380-4e04-bfb5-c31dfa11ad5f",
+      "type": "find-a-way-invariant",
+      "statement": "Each of my Zoom cloud recordings, of any length, is in the app by the next morning, transcribed and marked for editing, without my doing anything."
+    },
+    {
+      "id": "5646ed60-109d-478c-8751-3fff328a39d3",
+      "type": "invariant",
+      "statement": "The video I make matches what the editor shows."
+    },
+    {
+      "id": "79784eb1-d0e7-4524-91ee-a4e718e571ad",
+      "type": "invariant",
+      "statement": "Removing words never removes an on-screen step the student needs to follow the task, such as what is clicked, where, and in what order: the sound goes silent and the picture stays. Movement alone, such as scrolling, is not such a step."
+    },
+    {
+      "id": "377adf79-af15-4871-aa2e-69688c0ab81d",
+      "type": "invariant",
+      "statement": "No word I keep is clipped."
+    },
+    {
+      "id": "2bb86403-e9e1-40b8-a22f-210d36836f1c",
+      "type": "best-effort",
+      "statement": "Reducing choppiness from cuts is a best effort."
+    },
+    {
+      "id": "159d2805-312a-4a8e-86c2-34d2fd6f6dc0",
+      "type": "best-effort",
+      "statement": "As a default, a general cleanup of throwaway words and phrases, stuttering, nervous repetition, and similarly annoying verbal tics is offered and shown in the transcript editor. I can then visualize, select, and increase or decrease such enforcement from that transcript editor, word by word."
+    },
+    {
+      "id": "eaa69d81-09e7-4586-ad18-30acc0bc49b4",
+      "type": "find-a-way-invariant",
+      "statement": "I can have transcript edits made for me by describing them, and I can see what they changed and correct it before the next video is made."
+    },
+    {
+      "id": "484f874c-8ac1-43e3-bd39-9ab77004320f",
+      "type": "invariant",
+      "statement": "A video is made when I ask for it, and asking is the only step: nothing has to be reviewed or approved first."
+    },
+    {
+      "id": "ac369ced-af4b-42ff-9856-322dc61ef88d",
+      "type": "best-effort",
+      "statement": "Each demonstrator can see how often they used each throwaway word or phrase."
+    },
+    {
+      "id": "18379053-b2ad-4379-8816-8201ff12a09d",
+      "type": "best-effort",
+      "statement": "I can see what was removed and why, including chit-chat topics, takes and editing commands."
+    },
+    {
+      "id": "6a67d904-ebf9-4858-bace-ef65d2ea875b",
+      "type": "find-a-way-invariant",
+      "statement": "I get an output video whether or not I provide a transcript."
+    },
+    {
+      "id": "20ce40b5-a0d5-4444-8393-23c667be4de5",
+      "type": "invariant",
+      "statement": "A new output video never replaces an earlier one."
+    },
+    {
+      "id": "2c038883-00fe-4c69-b2fc-8d61434527a0",
+      "type": "invariant",
+      "statement": "The source video is never changed."
+    },
+    {
+      "id": "db223eff-61ef-40e8-8cde-f4c7abf780d9",
+      "type": "invariant",
+      "statement": "Anything I have explicitly marked to be included is in the output video, even if it would otherwise be removed."
+    },
+    {
+      "id": "bd1031f5-5dc7-4862-a047-13e6725fc0c2",
+      "type": "invariant",
+      "statement": "Every editing command the demonstrator speaks to the editor is carried out, and the command itself is not heard."
+    },
+    {
+      "id": "185ad7c5-0970-4958-a3bb-d920d84c46d6",
+      "type": "invariant",
+      "statement": "Where the demonstrator redid something, only the last take is in the output video."
+    },
+    {
+      "id": "b329f8e6-7c2c-450c-a452-94d5130dd44d",
+      "type": "invariant",
+      "statement": "No chit-chat is in the output video."
+    },
+    {
+      "id": "2657672c-ac4d-45ea-b544-21b486151408",
+      "type": "invariant",
+      "statement": "The output video covers the demo on the topic I name."
+    },
+    {
+      "id": "17e6abde-352f-4cc4-97bc-12326cc40769",
+      "type": "invariant",
+      "statement": "When it is doubtful whether something helps the demo, it is not in the output video."
+    },
+    {
+      "id": "7f3718ed-fcb9-4687-a2ea-e8b624764a1c",
+      "type": "invariant",
+      "statement": "Everything in the output video helps a bootcamp student accomplish the task being demonstrated."
+    }
+  ]
+}

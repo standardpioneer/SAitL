@@ -24,22 +24,27 @@ export function makeVideo({source, transcript, cuts, saved, work, existing}) {
     for (let s = Math.max(0, middle - 960) * 2; s < Math.min(audio.length, (middle + 960) * 2); s++) sum += audio[s] ** 2;
     return sum;
   };
-  /** Word times are approximate, so a cut moves to the quietest frame edge within 0.16 seconds. */
-  const quietest = (seconds) => {
-    const near = Math.round(seconds * FPS);
-    if (near <= 0) return 0;
-    if (near >= frames) return frames;
+  /**
+   * Word times are approximate, so a cut may move to a much quieter frame edge within 0.16 seconds.
+   * It only ever moves away from what is kept ("way" is -1 at a start, 1 at an end), so no kept word is clipped.
+   */
+  const edge = (seconds, way) => {
+    const near = Math.min(frames, (way < 0 ? Math.floor : Math.ceil)(seconds * FPS - way * 1e-6));
     let best = near;
-    for (let f = Math.max(0, near - 4); f <= Math.min(frames, near + 4); f++) if (loudness(f) < loudness(best)) best = f;
-    return best;
+    for (let n = 1; n <= 4; n++) {
+      const f = near + way * n;
+      if (f >= 0 && f <= frames && loudness(f) < loudness(best) / 2) best = f;
+    }
+    return Math.max(0, best);
   };
 
   const parts = [];
   for (const [from, to] of wanted) {
-    const [a, b] = [quietest(from), quietest(to)];
+    const [a, b] = [edge(from, -1), edge(to, 1)];
     const last = parts[parts.length - 1];
     if (last && a - last[1] < 3) last[1] = Math.max(last[1], b);
-    else if (b - a >= 4) parts.push([a, b]);
+    // However short: it holds something the editor shows as kept.
+    else if (b > a) parts.push([a, b]);
   }
   const total = parts.reduce((sum, [a, b]) => sum + b - a, 0);
   console.log(`${parts.length} stretches kept, ${(total / FPS / 60).toFixed(2)} minutes`);

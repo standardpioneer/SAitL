@@ -21,7 +21,7 @@ It can ship before cloud processing. Local development uses the same D1 and R2 a
 | Question | Default |
 |---|---|
 | Whose recordings | Yours only |
-| Which meetings | 10 minutes or longer; a title skip list |
+| Which meetings | Every length (decided 2026-12-30); a title skip list |
 | Which video view | Shared screen with speaker, then shared screen with gallery, shared screen, speaker |
 | Topic | The meeting title, editable before marking |
 | Deleted in the app | Stays deleted; not downloaded again |

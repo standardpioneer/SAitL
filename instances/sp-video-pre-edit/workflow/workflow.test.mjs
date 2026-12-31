@@ -25,26 +25,31 @@ const tests = {
   helps: () => assert.equal(reaches('deliver', {avoid: 'mark'}), false),
   doubt: () => assert.ok(says('mark', /when in doubt/)),
   topic: () => { assert.equal(reaches('mark', {avoid: 'find'}), false); assert.ok(reaches('nodemo')); },
-  chitchat: () => { assert.ok(says('mark', /chit-chat/)); assert.ok(says('check', /chit-chat/)); },
-  lasttake: () => assert.ok(says('mark', /last take/)),
-  visible: () => { assert.equal(reaches('mark', {avoid: 'screen'}), false); assert.ok(says('mark', /mute and keep the picture/)); },
-  commands: () => { assert.ok(says('mark', /editing commands/)); assert.ok(says('check', /commands/)); },
-  include: () => assert.ok(says('mark', /marked to be included/)),
+  chitchat: () => { assert.ok(says('mark', /chit-chat/)); assert.ok(says('review', /chit-chat/)); },
+  lasttake: () => { assert.ok(says('mark', /last take/)); assert.ok(says('review', /old takes/)); },
+  commands: () => { assert.ok(says('mark', /editing commands/)); assert.ok(says('review', /commands/)); },
+  include: () => { assert.ok(says('mark', /marked to be included/)); assert.ok(says('review', /inclusions/)); },
+  // Your own removals are checked against the picture too, so the guard sits after your edit.
+  visible: () => { assert.equal(reaches('render', {avoid: 'guard'}), false); assert.equal(reaches('guard', {avoid: 'edit'}), false); assert.ok(says('guard', /keep the picture/)); },
   source: () => { assert.equal(reaches('words', {avoid: 'store'}), false); assert.ok(says('render', /leaving the source/)); },
   versions: () => assert.ok(says('render', /new file.*earlier outputs/)),
-  // Blocked route: a check that keeps failing still delivers, and nothing before delivery is yours.
-  noapproval: () => {
-    assert.ok(reaches('deliver', {blocked: (h) => h.when === 'passes'}));
-    assert.equal(reaches('deliver', {avoid: 'watch'}), true);
-    assert.ok(says('check', /after two, deliver/));
+  asked: () => {
+    assert.equal(reaches('render', {blocked: (h) => h.when === 'make the video'}), false);
+    assert.equal(next('edit').find((h) => h.when === 'make the video').to, 'guard');
   },
-  redo: () => assert.ok(next('watch').some((h) => h.when === 'something wrong' && h.to === 'mark')),
-  // The route does not depend on a transcript having been given.
+  describe: () => { assert.ok(next('edit').some((h) => h.to === 'mark')); assert.ok(says('edit', /your description changed/)); },
   notranscript: () => assert.ok(says('words', /Make a transcript/)),
-  filler: () => { assert.ok(says('mark', /throwaway/)); assert.ok(says('check', /throwaway/)); },
-  clean: () => { assert.ok(says('render', /never through one/)); assert.equal(reaches('deliver', {avoid: 'check'}), false); },
+  filler: () => { assert.ok(says('mark', /throwaway cleanup by default/)); assert.ok(says('edit', /throwaway cleanup/)); },
+  anything: () => assert.ok(says('edit', /whole block to one word/)),
+  explain: () => assert.ok(says('edit', /editor decides the cuts/)),
+  // After you ask, a fix may remake the video but never re-mark it.
+  matches: () => { assert.ok(next('check').every((h) => ['render', 'deliver'].includes(h.to))); assert.ok(says('check', /with the editor/)); },
+  noclip: () => { assert.ok(says('render', /never through one/)); assert.ok(says('check', /clipped/)); },
+  smooth: () => assert.ok(says('render', /Smooth the joins/)),
   removed: () => assert.ok(says('deliver', /removed and why/)),
   counts: () => assert.ok(says('deliver', /each demonstrator/)),
+  zoom: () => { assert.ok(task('import').entry); assert.ok(says('import', /any length/)); assert.ok(reaches('edit', {avoid: 'give'})); },
+  browser: () => { assert.ok(says('words', /unless you chose/)); assert.ok(says('render', /unless you chose/)); },
 };
 
 const says = (id, pattern) => task(id).microtasks.some((m) => pattern.test(m.text));
