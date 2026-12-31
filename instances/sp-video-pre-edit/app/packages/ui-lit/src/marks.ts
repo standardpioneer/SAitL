@@ -1,4 +1,4 @@
-import type {Cut, EditChoices, TimedTranscript, WordKind} from '@df/types';
+import type {Cut, EditChoices, StepList, TimedTranscript, WordKind} from '@df/types';
 
 /** A word or a silence, with the stretch of the video that goes if it is removed. */
 export interface Item {
@@ -149,4 +149,47 @@ export function paint(
     }
   }
   return next;
+}
+
+/** The stretches of the steps that are not otherwise kept: there the picture stays and the sound goes. */
+export function silenced(kept: [number, number][], steps: {from: number; to: number}[]): [number, number][] {
+  const out: [number, number][] = [];
+  let reached = 0;
+  for (const step of [...steps].sort((a, b) => a.from - b.from)) {
+    let from = Math.max(reached, step.from);
+    for (const [a, b] of kept) {
+      if (b <= from || a >= step.to) continue;
+      if (a > from) out.push([from, a]);
+      from = b;
+    }
+    if (from < step.to) out.push([from, step.to]);
+    reached = Math.max(reached, step.to);
+  }
+  return out;
+}
+
+/** The stretches that go as whole sections: blocks with nothing in them kept. */
+export function dropped(items: Item[], removed: boolean[]): [number, number][] {
+  const partly = new Set(items.filter((_, i) => !removed[i]).map((item) => item.block));
+  return keptIntervals(items, items.map((item) => item.block < 0 || partly.has(item.block)));
+}
+
+/**
+ * Where a step on screen may not take the picture with it: what is kept anyway, and the whole sections
+ * that are removed. A step is only looked for, and only kept silently, outside these.
+ */
+export function settled(items: Item[], removed: boolean[]): [number, number][] {
+  return [...keptIntervals(items, removed), ...dropped(items, removed)].sort((a, b) => a[0] - b[0]);
+}
+
+/** The screen changes that the cuts as they stand make worth looking at, and that have not been. */
+export function unchecked(
+  transcript: TimedTranscript, blocks: Cut[], saved: EditChoices | null, list: StepList
+): {from: number; to: number}[] {
+  const choices = saved ?? noChoices();
+  const items = buildItems(transcript, blocks, choices.custom);
+  const types = wordTypes(choices);
+  const hidden = settled(items, items.map((item, i) => isRemoved(item, i, choices, types)));
+  const looked = new Set(list.looked);
+  return (list.changes ?? []).filter((change) => !looked.has(change.from) && silenced(hidden, [change]).length > 0);
 }

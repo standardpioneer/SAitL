@@ -6,6 +6,7 @@ import {describe, expect, it} from 'vitest';
 import {handleRequest, type WorkerEnv} from '../../../services/workers/companion-api/src/worker';
 // @ts-expect-error: plain JavaScript run on the Mac.
 import {transcribe} from '../../../../render/transcribe.mjs';
+import {unchecked} from '../src/marks';
 import {ids, intent} from './intents';
 import {brightest, digest, folder, heard, make, record, sound} from './video';
 
@@ -57,10 +58,22 @@ describe(intent('2bb86403'), () => {
 });
 
 describe(intent('79784eb1'), () => {
-  it('keeps the picture of a click made while an "um" is said', () => {
-    const {video} = make(record(5, tones, [2.1, 2.4]), spoken);
+  // That Claude recognizes a step is not tested here: it needs a real screen recording.
+  it('keeps the picture, without the sound, of a step shown while an "um" is said', () => {
+    const {video} = make(record(5, tones, [2.1, 2.4]), spoken, null, [], [{from: 2, to: 2.5, what: 'click'}]);
     expect(brightest(video)).toBeGreaterThan(200);
     expect(heard(video, 900)).toBeLessThan(0.05);
+  });
+  it('takes the picture too when I remove the whole section', () => {
+    const {video} = make(record(5, tones, [2.1, 2.4]), spoken, null, [{from: 2, to: 3}], [{from: 2, to: 2.5, what: 'click'}]);
+    expect(brightest(video)).toBeLessThan(100);
+  });
+  it('looks for steps only under cuts within sections I keep, and each once', () => {
+    const transcript = {...spoken, words: spoken.words as [number, string, number][], pauses: []};
+    const list = {steps: [], changes: [{from: 0.6, to: 1}, {from: 2.1, to: 2.4}, {from: 3.1, to: 3.5}], looked: [] as number[]};
+    const section = [{from: 3, to: 5, why: 'off topic', what: ''}];
+    expect(unchecked(transcript, section, null, list)).toEqual([{from: 2.1, to: 2.4}]);
+    expect(unchecked(transcript, section, null, {...list, looked: [2.1]})).toEqual([]);
   });
 });
 

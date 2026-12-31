@@ -96,3 +96,11 @@ export interface EditRequestState {
   sending: {id: string | null; sentBytes: number; totalBytes: number} | null;
   error: string | null;
 }
+
+/** Moments when the screen shows a step the student needs. */
+export interface StepList {
+  steps: {from: number; to: number; what: string}[];
+  /** Every time the picture changes, and which of those, by their start, have been looked at. */
+  changes?: {from: number; to: number}[];
+  looked?: number[];
+}

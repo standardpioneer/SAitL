@@ -24,12 +24,12 @@ async function get(url) {
 const request = (await get(base)).find((item) => item.id === id);
 if (!request) throw new Error('No such request.');
 if (statSync(source).size !== request.videoSize) throw new Error('That is not the file that was uploaded.');
-const [transcript, cuts, saved, versions] = await Promise.all(
-  ['words', 'cuts', 'choices', 'videos'].map((name) => get(`${base}/${id}/${name}`)));
+const [transcript, cuts, saved, versions, steps] = await Promise.all(
+  ['words', 'cuts', 'choices', 'videos', 'steps'].map((name) => get(`${base}/${id}/${name}`)));
 if (!transcript) throw new Error('There is no word-timed transcript for this video.');
 
 const work = mkdtempSync(join(tmpdir(), 'render-'));
-const {video, choices, seconds} = makeVideo({source, transcript, cuts, saved, work, existing: process.env.RENDERED});
+const {video, choices, seconds} = makeVideo({source, transcript, cuts, saved, steps, work, existing: process.env.RENDERED});
 
 const version = Math.max(0, ...versions.map((entry) => entry.n)) + 1;
 const target = `${base}/${id}/videos/${version}`;

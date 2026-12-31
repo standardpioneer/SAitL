@@ -38,6 +38,7 @@ const container: Container = {
       if (pathname === '/audio') {
         return Response.json({sourceSeconds: 40, pieces: [{from: 0, to: 20}, {from: 20, to: 40}], silences: [[5, 9]]});
       }
+      if (pathname === '/changes') return Response.json([{from: 1, to: 2.5}, {from: 8, to: 9.5}]);
       if (pathname === '/render') return Response.json(renderState);
       return new Response('abc');
     },
@@ -144,10 +145,34 @@ describe('cloud processing', () => {
     expect(calls).toEqual([]);
   });
 
+  it('looks at what changes on screen and keeps the steps Claude finds, before rendering', async () => {
+    write('words', {sourceSeconds: 40, speakers: ['Dana'], pauses: [], words: [[1, 'click', 0]]});
+    write('choices', {switched: {}, items: {0: 'cut'}, custom: [], note: ''});
+    write('render', {state: 'waiting', message: ''});
+    claudeSays = () => ({stop_reason: 'end_turn', content: [{type: 'text', text: '{"steps":[{"n":2,"what":"Click Save"}]}'}]});
+    await processor().alarm();
+    expect(read('steps').steps).toEqual([{from: 8, to: 9.5, what: 'Click Save'}]);
+    expect(read('look').state).toBeNull();
+    expect(asked[0].input.messages[0].content.filter((part: {type: string}) => part.type === 'image')).toHaveLength(4);
+    expect(read('render').state).toBe('waiting');
+  });
+
+  it('looks under cuts made since, before making a video', async () => {
+    write('words', {sourceSeconds: 40, speakers: ['Dana'], pauses: [], words: [[1, 'click', 0]]});
+    write('steps', {steps: [], changes: [{from: 8, to: 9.5}], looked: []});
+    write('choices', {switched: {}, items: {0: 'cut'}, custom: [], note: ''});
+    write('render', {state: 'waiting', message: ''});
+    claudeSays = () => ({stop_reason: 'end_turn', content: [{type: 'text', text: '{"steps":[{"n":1,"what":"Click Save"}]}'}]});
+    await processor().alarm();
+    expect(read('steps')).toEqual({changes: [{from: 8, to: 9.5}], looked: [8], steps: [{from: 8, to: 9.5, what: 'Click Save'}]});
+    expect(read('render').state).toBe('waiting');
+  });
+
   it('renders a version that was asked for and keeps the earlier one', async () => {
     write('words', {words: [], pauses: [], speakers: []});
     write('render', {state: 'waiting', message: ''});
     write('videos', [{n: 1, seconds: 5, bytes: 3}]);
+    write('steps', {steps: []});
     renderState = {state: 'working'};
     await processor().alarm();
     expect((kept.get('task') as Task).started).toBe(true);

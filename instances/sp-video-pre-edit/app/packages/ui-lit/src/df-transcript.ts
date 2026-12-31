@@ -1,9 +1,9 @@
 import {css, html, LitElement, nothing} from 'lit';
 import {customElement, property, state} from 'lit/decorators.js';
-import type {CutList, EditChoices, TimedTranscript} from '@df/types';
+import type {CutList, EditChoices, StepList, TimedTranscript} from '@df/types';
 import {askForCuts, loadProposeStatus, saveEditChoices} from '@df/state';
 import {clock} from './clock.js';
-import {blockKey, buildItems, heed, isOn, isRemoved, noChoices, paint, wordTypes, type Item, type WordType} from './marks.js';
+import {blockKey, buildItems, heed, isOn, isRemoved, noChoices, paint, settled, silenced, unchecked, wordTypes, type Item, type WordType} from './marks.js';
 import './material-design-init.js';
 
 /** Items in a row that are in the same block, or between blocks. */
@@ -21,6 +21,9 @@ export class DfTranscript extends LitElement {
   @property({attribute: false}) declare cuts: CutList;
   @property({attribute: false}) declare saved: EditChoices | null;
   @property() declare instructions: string;
+  /** Null while the picture has not been looked at. */
+  @property({attribute: false}) declare steps: StepList | null;
+  @property() declare lookFailed: string;
   @state() declare private described: string;
   /** Whether new cuts are being made. */
   @state() declare private asking: boolean;
@@ -40,6 +43,8 @@ export class DfTranscript extends LitElement {
     this.requestId = '';
     this.saved = null;
     this.instructions = '';
+    this.steps = null;
+    this.lookFailed = '';
     this.described = '';
     this.asking = false;
     this.askFailed = '';
@@ -78,6 +83,7 @@ export class DfTranscript extends LitElement {
     .own { outline: 2px solid #7a5a00; }
     .sel { background: #cfe0f5; }
     .changed { background: #ffe58a; color: #3d2f00; }
+    .shown { text-decoration: line-through underline; border-bottom: 3px solid #2b6cb0; }
     .words { user-select: none; }
     .turn button {
       font: inherit; font-size: 0.75rem; line-height: 1.4; margin-right: 8px; padding: 1px 8px; cursor: pointer;
@@ -171,6 +177,26 @@ export class DfTranscript extends LitElement {
     return this.items.map((item, i) => isRemoved(item, i, now, types) !== isRemoved(before[i], i, then, thenTypes));
   }
 
+  /** What the picture adds: moments that stay on screen, without their sound, although their words go. */
+  private picture(silent: [number, number][]) {
+    if (!this.steps) {
+      return html`<p role="status">${this.lookFailed
+        ? `The picture could not be looked at, so a video may cut steps shown on screen. ${this.lookFailed}`
+        : 'The picture is still being looked at for steps to keep. A video made now may cut some.'}</p>`;
+    }
+    const kept = this.steps.steps.filter((step) => silent.some(([a, b]) => step.from < b && step.to > a));
+    const waiting = unchecked(this.transcript, this.cuts.cuts, this.choices, this.steps).length;
+    const later = waiting
+      ? html`<p role="status">${waiting} screen changes under your latest cuts have not been checked for steps.
+          They are checked when you next make a video, which then takes longer.</p>`
+      : '';
+    const sections = html`<p>A whole section you remove goes entirely, picture and sound, and is not checked for steps.</p>`;
+    if (!kept.length) return html`${sections}${later}<p>No step found on screen is affected by what is removed.</p>`;
+    return html`${sections}${later}<details><summary>${kept.length} moments keep their picture without sound, as a step is shown
+        on screen. Their words are <span class="shown">marked like this</span>.</summary>
+      ${kept.map((step) => html`<p>${clock(Math.floor(step.from))} ${step.what}</p>`)}</details>`;
+  }
+
   private description(changed: boolean[]) {
     const count = changed.filter(Boolean).length;
     return html`<section class="card">
@@ -201,12 +227,16 @@ export class DfTranscript extends LitElement {
     const removed = this.items.reduce((sum, item, i) => sum + (out[i] ? item.to - item.from : 0), 0);
     const total = this.transcript.sourceSeconds;
     const changed = this.changes(types);
+    const silent = silenced(settled(this.items, out), this.steps?.steps ?? []);
+    const shown = this.items.map((item, i) => out[i] && silent.some(([a, b]) => item.from < b && item.to > a));
+    const held = silent.reduce((sum, [a, b]) => sum + b - a, 0);
     return html`
       <section class="card">
-        <p><strong>${clock(total)} would become about ${clock(Math.round(total - removed))}.</strong>
+        <p><strong>${clock(total)} would become about ${clock(Math.round(total - removed + held))}.</strong>
           Your original is unchanged.</p>
         <p>These words were transcribed from your audio, so some will be wrong. Word times are approximate.
-          The picture has not been looked at: a silence may be something worth watching.</p>
+</p>
+        ${this.picture(silent)}
         <p role="status">${this.status}</p>
       </section>
       ${this.description(changed)}
@@ -220,7 +250,7 @@ export class DfTranscript extends LitElement {
         <p>Struck through means it would be removed. Click any word to overrule that; click it again to undo.
           A gold outline is a word you decided yourself. To change several at once, drag across them; to drop a
           whole turn, use the button beside it.</p>
-        ${this.sections.map((section) => this.section(section, types, out, changed))}
+        ${this.sections.map((section) => this.section(section, types, out, changed, shown))}
       </section>
     `;
   }
@@ -251,7 +281,7 @@ export class DfTranscript extends LitElement {
     </section>`;
   }
 
-  private section({block, start, end}: Section, types: WordType[], out: boolean[], changed: boolean[]) {
+  private section({block, start, end}: Section, types: WordType[], out: boolean[], changed: boolean[], shown: boolean[]) {
     const cut = block >= 0 ? this.cuts.cuts[block] : null;
     const from = Math.floor(this.items[start].from);
     const to = Math.floor(this.items[end - 1].to);
@@ -274,7 +304,7 @@ export class DfTranscript extends LitElement {
         ${turn.map((i) => {
           const item = this.items[i];
           return html`<span class="w ${item.pause ? 'silence' : ''} ${out[i] ? 'out' : item.types.length ? 'marked' : ''}
-            ${this.choices.items[i] ? 'own' : ''} ${changed[i] ? 'changed' : ''} ${this.dragged(i) ? 'sel' : ''}" title="${clock(Math.floor(item.from))} ${item.types.join(', ')}"
+            ${this.choices.items[i] ? 'own' : ''} ${changed[i] ? 'changed' : ''} ${shown[i] ? 'shown' : ''} ${this.dragged(i) ? 'sel' : ''}" title="${clock(Math.floor(item.from))} ${item.types.join(', ')}"
             @pointerdown=${(event: PointerEvent) => this.press(event, i)}
             @pointerenter=${() => { if (this.drag) this.drag = {from: this.drag.from, to: i}; }}>${item.text}</span> `;
         })}

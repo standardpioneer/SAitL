@@ -46,7 +46,7 @@ interface Row {
 
 export const videoKey = (id: string) => `requests/${id}/source`;
 export const transcriptKey = (id: string) => `requests/${id}/transcript`;
-const stored = ['cuts', 'words', 'choices'];
+const stored = ['cuts', 'words', 'choices', 'steps'];
 export const storedKey = (id: string, name: string) => `requests/${id}/${name}`;
 const partCount = (size: number) => Math.ceil(size / PART_BYTES);
 
@@ -69,7 +69,7 @@ export async function handleRequests(
     await saveJson(bucket, HELPER_KEY, {seenAt: Date.now()});
     return jsonResponse({seen: true});
   }
-  const match = path.match(/^\/api\/requests\/([^/]+)(?:\/(transcript|complete|cuts|words|choices|source|render|transcribe|propose|videos(?:\/(\d+)(?:\/(complete|\d+))?)?|parts\/(\d+)))?$/);
+  const match = path.match(/^\/api\/requests\/([^/]+)(?:\/(transcript|complete|cuts|words|choices|source|render|transcribe|propose|steps|look|videos(?:\/(\d+)(?:\/(complete|\d+))?)?|parts\/(\d+)))?$/);
   if (!match) return null;
   const [, id, action, version, step, part] = match;
   const row = await db.prepare('SELECT * FROM edit_requests WHERE id = ?').bind(id).first<Row>();
@@ -86,7 +86,7 @@ export async function handleRequests(
   }
   if (action === 'source' && request.method === 'GET') return download(bucket, row);
   if (action === 'propose' && request.method === 'POST') return askForCuts(request, db, bucket, row, cloud);
-  if (action === 'render' || action === 'transcribe' || action === 'propose') return job(request, bucket, row, action, cloud);
+  if (action === 'render' || action === 'transcribe' || action === 'propose' || action === 'look') return job(request, bucket, row, action, cloud);
   if (action === 'transcript' && request.method === 'GET') return zoomTranscript(bucket, row);
   // A finished upload is the master copy, and is never written over.
   if (row.status !== 'uploading') throw new HttpError(409, 'already-uploaded');
@@ -219,6 +219,7 @@ async function putStored(
   name: string
 ): Promise<Response> {
   const problem = name === 'cuts' ? !validCuts(body)
+    : name === 'steps' ? !Array.isArray(body.steps) || !(body.steps as {from: number; to: number}[]).every((step) => step.to > step.from)
     : name === 'words' ? !Array.isArray(body.words) || !Array.isArray(body.pauses) || !Array.isArray(body.speakers)
     : !body.switched || !body.items || !Array.isArray(body.custom) || typeof body.note !== 'string';
   if (problem) throw new HttpError(400, `invalid-${name}`);
@@ -389,6 +390,7 @@ async function job(
     // What the screens ask is whether anything will do the work.
     helperRunning: cloud || (await helperRunning(bucket)),
     ...(name === 'transcribe' ? {done: Boolean(await bucket.get(storedKey(row.id, 'words')))} : {}),
+    ...(name === 'look' ? {done: Boolean(await bucket.get(storedKey(row.id, 'steps')))} : {}),
   });
 }
 
@@ -422,6 +424,7 @@ async function remove(db: D1Database, bucket: VideoBucket, row: Row): Promise<Re
   await bucket.delete(`requests/${row.id}/render`);
   await bucket.delete(`requests/${row.id}/transcribe`);
   await bucket.delete(`requests/${row.id}/propose`);
+  await bucket.delete(`requests/${row.id}/look`);
   for (const name of stored) await bucket.delete(storedKey(row.id, name));
   await db.batch([
     db.prepare('DELETE FROM edit_request_parts WHERE request_id = ?').bind(row.id),

@@ -141,7 +141,7 @@ export async function handleRequest(
       request, env.DB, env.STORAGE as unknown as VideoBucket, identity, Boolean(env.PROCESSOR));
     if (requests) {
       // A finished upload, or a person asking for a version or another try.
-      const asked = request.method === 'POST' && /\/(complete|render|transcribe|propose)$/.test(url.pathname);
+      const asked = request.method === 'POST' && /\/(complete|render|transcribe|propose|look)$/.test(url.pathname);
       if (asked && requests.ok) context.waitUntil?.(kickProcessor(env.PROCESSOR));
       return requests;
     }

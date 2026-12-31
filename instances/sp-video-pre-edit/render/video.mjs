@@ -2,14 +2,15 @@
 import {execFileSync} from 'node:child_process';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {buildItems, isRemoved, keptIntervals, noChoices, wordTypes} from '../app/packages/ui-lit/dist/marks.js';
+import {buildItems, isRemoved, keptIntervals, dropped, noChoices, silenced, wordTypes} from '../app/packages/ui-lit/dist/marks.js';
 
 /** Writes the video into the folder "work"; "existing" is one already made, to be used instead. */
-export function makeVideo({source, transcript, cuts, saved, work, existing}) {
+export function makeVideo({source, transcript, cuts, saved, steps, work, existing}) {
   const choices = saved ?? noChoices();
   const items = buildItems(transcript, cuts?.cuts ?? [], choices.custom);
   const types = wordTypes(choices);
-  const wanted = keptIntervals(items, items.map((item, i) => isRemoved(item, i, choices, types)));
+  const removed = items.map((item, i) => isRemoved(item, i, choices, types));
+  const wanted = keptIntervals(items, removed);
 
   const ffmpeg = (...args) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], {stdio: 'inherit'});
   const RATE = 48000, FPS = 25, PER_FRAME = RATE / FPS;
@@ -47,6 +48,14 @@ export function makeVideo({source, transcript, cuts, saved, work, existing}) {
     // However short: it holds something the editor shows as kept.
     else if (b > a) parts.push([a, b]);
   }
+  // Where a step the student needs is on screen and its words are removed, the picture stays without them.
+  // A section removed as a whole goes with its picture.
+  const settled = [...parts.map(([a, b]) => [a / FPS, b / FPS]), ...dropped(items, removed)].sort((x, y) => x[0] - y[0]);
+  for (const [from, to] of silenced(settled, steps?.steps ?? [])) {
+    const [a, b] = [Math.round(from * FPS), Math.min(frames, Math.round(to * FPS))];
+    if (b > a) parts.push([a, b, true]);
+  }
+  parts.sort((x, y) => x[0] - y[0]);
   const total = parts.reduce((sum, [a, b]) => sum + b - a, 0);
   console.log(`${parts.length} stretches kept, ${(total / FPS / 60).toFixed(2)} minutes`);
 
@@ -54,7 +63,11 @@ export function makeVideo({source, transcript, cuts, saved, work, existing}) {
   const out = new Int16Array(total * PER_FRAME * 2);
   const FADE = 384;
   let at = 0;
-  for (const [a, b] of parts) {
+  for (const [a, b, silent] of parts) {
+    if (silent) {
+      at += (b - a) * PER_FRAME * 2;
+      continue;
+    }
     const piece = audio.subarray(a * PER_FRAME * 2, b * PER_FRAME * 2);
     out.set(piece, at);
     const length = piece.length / 2;

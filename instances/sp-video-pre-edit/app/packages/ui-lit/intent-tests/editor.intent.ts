@@ -135,6 +135,19 @@ describe(intent('eaa69d81'), () => {
   });
 });
 
+describe(intent('79784eb1'), () => {
+  it('shows which removed words keep their picture, and counts that time', async () => {
+    const page = await editor();
+    // The second is inside the section about lunch, which is removed as a whole.
+    page.view.steps = {steps: [{from: 0, to: 0.4, what: 'Click Save'}, {from: 20, to: 22, what: 'Open the menu'}]};
+    await page.view.updateComplete;
+    expect([...page.root.querySelectorAll('.w.shown')].map((word) => word.textContent)).toEqual(['um']);
+    expect(page.text()).toContain('1 moments keep their picture');
+    expect(page.text()).toContain('Click Save');
+    expect(page.text()).not.toContain('Open the menu');
+  });
+});
+
 describe(intent('83e35c1f'), () => {
   it('says that the editor decides what is cut, and that describing is optional', async () => {
     expect((await editor()).text()).toMatch(/editor decides what is (cut|kept).*describe/i);
