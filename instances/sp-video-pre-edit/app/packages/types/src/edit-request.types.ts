@@ -37,6 +37,8 @@ export interface CutList {
   /** Choices a person might well make differently. */
   judgmentCalls: string[];
   words: {speaker: string; um: number; youKnow: number; repeats: number}[];
+  /** The stretches this list replaced, when it was made again to suit a description. */
+  previous?: Cut[];
 }
 
 /** Every word of a video with when it starts, and the silences. Times are in seconds. */

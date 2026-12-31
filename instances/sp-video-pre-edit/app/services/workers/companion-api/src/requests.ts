@@ -69,7 +69,7 @@ export async function handleRequests(
     await saveJson(bucket, HELPER_KEY, {seenAt: Date.now()});
     return jsonResponse({seen: true});
   }
-  const match = path.match(/^\/api\/requests\/([^/]+)(?:\/(transcript|complete|cuts|words|choices|source|render|transcribe|videos(?:\/(\d+)(?:\/(complete|\d+))?)?|parts\/(\d+)))?$/);
+  const match = path.match(/^\/api\/requests\/([^/]+)(?:\/(transcript|complete|cuts|words|choices|source|render|transcribe|propose|videos(?:\/(\d+)(?:\/(complete|\d+))?)?|parts\/(\d+)))?$/);
   if (!match) return null;
   const [, id, action, version, step, part] = match;
   const row = await db.prepare('SELECT * FROM edit_requests WHERE id = ?').bind(id).first<Row>();
@@ -85,7 +85,8 @@ export async function handleRequests(
     return version ? addVersion(request, bucket, row, Number(version), step) : null;
   }
   if (action === 'source' && request.method === 'GET') return download(bucket, row);
-  if (action === 'render' || action === 'transcribe') return job(request, bucket, row, action, cloud);
+  if (action === 'propose' && request.method === 'POST') return askForCuts(request, db, bucket, row, cloud);
+  if (action === 'render' || action === 'transcribe' || action === 'propose') return job(request, bucket, row, action, cloud);
   if (action === 'transcript' && request.method === 'GET') return zoomTranscript(bucket, row);
   // A finished upload is the master copy, and is never written over.
   if (row.status !== 'uploading') throw new HttpError(409, 'already-uploaded');
@@ -357,7 +358,7 @@ async function zoomTranscript(bucket: VideoBucket, row: Row): Promise<Response> 
 }
 
 /**
- * Work on a recording, either a version to render or the words to transcribe: POST by a person to ask
+ * Work on a recording: a version to render, the words to transcribe or cuts to propose again: POST by a person to ask
  * for it, PUT by the helper as it goes.
  */
 async function job(
@@ -391,6 +392,24 @@ async function job(
   });
 }
 
+/** New cuts to suit what the person now describes. The words have to be there first. */
+async function askForCuts(
+  request: Request,
+  db: D1Database,
+  bucket: VideoBucket,
+  row: Row,
+  cloud: boolean
+): Promise<Response> {
+  const body = await jsonBody(request);
+  const instructions = body.instructions ? text(body.instructions, 'instructions', 0, 2000) || null : null;
+  if (!(await bucket.get(storedKey(row.id, 'words')))) throw new HttpError(409, 'not-transcribed');
+  const current = await readJson<Job>(bucket, storedKey(row.id, 'propose'));
+  if (current?.state === 'waiting' || current?.state === 'working') throw new HttpError(409, 'already-asked');
+  await db.prepare('UPDATE edit_requests SET instructions = ? WHERE id = ?').bind(instructions, row.id).run();
+  await saveJson(bucket, storedKey(row.id, 'propose'), {state: 'waiting', message: ''});
+  return jsonResponse({state: 'waiting', message: '', helperRunning: cloud || (await helperRunning(bucket))}, 202);
+}
+
 async function remove(db: D1Database, bucket: VideoBucket, row: Row): Promise<Response> {
   if (row.status === 'uploading') {
     // An upload Cloudflare has already given up on cannot be aborted, and need not be.
@@ -402,6 +421,7 @@ async function remove(db: D1Database, bucket: VideoBucket, row: Row): Promise<Re
   await bucket.delete(storedKey(row.id, 'videos'));
   await bucket.delete(`requests/${row.id}/render`);
   await bucket.delete(`requests/${row.id}/transcribe`);
+  await bucket.delete(`requests/${row.id}/propose`);
   for (const name of stored) await bucket.delete(storedKey(row.id, name));
   await db.batch([
     db.prepare('DELETE FROM edit_request_parts WHERE request_id = ?').bind(row.id),

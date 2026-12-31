@@ -51,13 +51,16 @@ export function tidy(cuts, sourceSeconds) {
   });
 }
 
-export function promptFor(transcript, {topic, instructions, intents = []}) {
+export function promptFor(transcript, {topic, instructions, intents = [], previous}) {
   return [
     `The demo to keep: ${topic}`,
     `Special instructions for this recording: ${instructions || 'none'}`,
     `What the owner of this editor requires:\n${intents.map((intent) => `- ${intent}`).join('\n') || '- none recorded'}`,
     `The recording is ${Math.round(transcript.sourceSeconds)} seconds long. Its transcript:`,
     lines(transcript),
+    ...(previous ? [`You proposed leaving out these stretches before:\n${
+      previous.map((cut) => `- ${cut.from} to ${cut.to}: ${cut.what}`).join('\n') || '- none'}
+The special instructions may have changed since. Change only what they ask for, and keep the rest exactly as it was.`] : []),
   ].join('\n\n');
 }
 

@@ -162,6 +162,17 @@ describe('edit requests', () => {
     expect((await call('GET', `/${made.id}/transcribe`)).body.done).toBe(true);
   });
 
+  it('asks for new cuts to suit new instructions, once the words are there', async () => {
+    const {body: made} = await ask();
+    const body = JSON.stringify({instructions: 'keep the end'});
+    expect((await call('POST', `/${made.id}/propose`, body)).body.error).toBe('not-transcribed');
+    await call('PUT', `/${made.id}/words`, JSON.stringify({words: [], pauses: [], speakers: []}));
+    expect((await call('POST', `/${made.id}/propose`, body)).status).toBe(202);
+    expect((await call('GET', '')).body[0].instructions).toBe('keep the end');
+    expect((await call('GET', `/${made.id}/propose`)).body.state).toBe('waiting');
+    expect((await call('POST', `/${made.id}/propose`, body)).body.error).toBe('already-asked');
+  });
+
   it('keeps a transcript, and removes everything when asked', async () => {
     const {body: made} = await ask();
     await call('PUT', `/${made.id}/transcript?name=meeting.vtt`, 'WEBVTT');

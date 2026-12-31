@@ -79,6 +79,29 @@ async function blocks(request, transcript) {
   await put(path, proposed);
 }
 
+/** New cuts to suit what is now described. The list they replace is kept, to show what changed. */
+async function proposeAgain(request) {
+  const path = `requests/${request.id}/propose`;
+  const job = await (await call(path)).json();
+  if ((job.state !== 'waiting' && job.state !== 'working') || heldByCloud(job)) return;
+  await put(path, {state: 'working'});
+  try {
+    const previous = (await (await call(`requests/${request.id}/cuts`)).json())?.cuts ?? [];
+    const {intents} = await (await call('intents')).json();
+    const proposed = await proposeBlocks(await (await call(`requests/${request.id}/words`)).json(), {
+      topic: request.topic,
+      instructions: request.instructions,
+      intents: intents.filter((intent) => intent.status === 'active').map((intent) => intent.statement),
+      previous,
+    });
+    await put(`requests/${request.id}/cuts`, {...proposed, previous});
+    await put(path, {state: 'done'});
+  } catch (error) {
+    console.error(error);
+    await put(path, {state: 'failed', message: String(error.message).slice(0, 500)});
+  }
+}
+
 /** A container in Cloudflare has this job and has said so lately. */
 const heldByCloud = ({state, by, at}) => state === 'working' && by === 'cloud' && Date.now() - at < 30 * 60_000;
 
@@ -116,6 +139,7 @@ for (;;) {
     const requests = await (await call('requests')).json();
     for (const request of requests.filter((item) => item.status === 'ready')) {
       await words(request);
+      await proposeAgain(request);
       const path = `requests/${request.id}/render`;
       const job = await (await call(path)).json();
       const {state} = job;

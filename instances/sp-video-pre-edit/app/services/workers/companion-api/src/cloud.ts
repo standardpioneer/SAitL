@@ -4,7 +4,7 @@
  * reached through AI Gateway, proposes blocks to leave out. The container is given the recording and
  * nothing else, and is stopped when there is nothing left to do. Claude is given no tools.
  */
-import {promptFor, proposalFrom, schema, system, type Transcript} from '../../../../../render/proposal.mjs';
+import {promptFor, proposalFrom, schema, system, type Cut, type Transcript} from '../../../../../render/proposal.mjs';
 import {assemble, cuesFrom, PROMPT, ranAway} from '../../../../../render/speech.mjs';
 import type {D1Database} from './d1';
 import {activeIntents} from './intents';
@@ -74,7 +74,7 @@ interface Recording {
 
 export interface Task {
   id: string;
-  kind: 'transcribe' | 'render';
+  kind: 'transcribe' | 'render' | 'propose';
   attempts: number;
   /** Set once the container has been given a render, which is then only watched. */
   started?: boolean;
@@ -111,6 +111,9 @@ export class Processor {
       if (task.kind === 'transcribe') {
         await this.transcribe(row);
         await this.finish(task);
+      } else if (task.kind === 'propose') {
+        await this.proposeAgain(row);
+        await this.finish(task);
       } else {
         if (!task.started) {
           await this.startRender(row);
@@ -144,6 +147,8 @@ export class Processor {
       if (transcribe?.state !== 'failed' && !(await this.bucket.get(storedKey(id, 'words')))) {
         return {id, kind: 'transcribe', attempts: 0};
       }
+      const propose = await readJson<Job>(this.bucket, storedKey(id, 'propose'));
+      if (propose?.state === 'waiting' || propose?.state === 'working') return {id, kind: 'propose', attempts: 0};
       const render = await readJson<Job>(this.bucket, storedKey(id, 'render'));
       // "working" here means a job that was cut short, by this or by a helper since stopped.
       if (render?.state === 'waiting' || render?.state === 'working') return {id, kind: 'render', attempts: 0};
@@ -238,21 +243,7 @@ export class Processor {
     const existing = await readJson<{pending?: boolean}>(this.bucket, key);
     if (existing && !existing.pending) return;
     try {
-      const {intents} = await activeIntents(this.env.DB);
-      const prompt = promptFor(transcript, {
-        topic: row.topic,
-        instructions: row.instructions,
-        intents: intents.map((intent) => intent.statement),
-      });
-      const answer = (await this.env.AI.run(BLOCKS_MODEL, {
-        max_tokens: 16000,
-        system,
-        messages: [{role: 'user', content: prompt}],
-        output_config: {effort: 'medium', format: {type: 'json_schema', schema}},
-      }, {gateway})) as {stop_reason?: string; content?: {type: string; text?: string}[]};
-      if (answer.stop_reason !== 'end_turn') throw new Error(`Claude stopped early: ${answer.stop_reason}`);
-      const reply = answer.content?.find((block) => block.type === 'text')?.text ?? '';
-      await saveJson(this.bucket, key, proposalFrom(JSON.parse(reply), transcript.sourceSeconds));
+      await saveJson(this.bucket, key, await this.askClaude(row, transcript));
     } catch (error) {
       console.error(`Could not propose blocks for ${row.id}`, error);
       await saveJson(this.bucket, key, {
@@ -261,6 +252,34 @@ export class Processor {
           String((error as Error).message).slice(0, 200)}. The Mac helper adds them when it next runs.`],
       });
     }
+  }
+
+  /** Cuts to suit what is now described. The list they replace is kept, to show what changed. */
+  private async proposeAgain(row: Recording): Promise<void> {
+    const transcript = await readJson<Transcript>(this.bucket, storedKey(row.id, 'words'));
+    if (!transcript) throw new Error('There is no word-timed transcript for this video.');
+    const key = storedKey(row.id, 'cuts');
+    const previous = (await readJson<{cuts: Cut[]}>(this.bucket, key))?.cuts ?? [];
+    await saveJson(this.bucket, key, {...(await this.askClaude(row, transcript, previous)), previous});
+  }
+
+  private async askClaude(row: Recording, transcript: Transcript, previous?: Cut[]) {
+    const {intents} = await activeIntents(this.env.DB);
+    const prompt = promptFor(transcript, {
+      topic: row.topic,
+      instructions: row.instructions,
+      intents: intents.map((intent) => intent.statement),
+      previous,
+    });
+    const answer = (await this.env.AI.run(BLOCKS_MODEL, {
+      max_tokens: 16000,
+      system,
+      messages: [{role: 'user', content: prompt}],
+      output_config: {effort: 'medium', format: {type: 'json_schema', schema}},
+    }, {gateway})) as {stop_reason?: string; content?: {type: string; text?: string}[]};
+    if (answer.stop_reason !== 'end_turn') throw new Error(`Claude stopped early: ${answer.stop_reason}`);
+    const reply = answer.content?.find((block) => block.type === 'text')?.text ?? '';
+    return proposalFrom(JSON.parse(reply), transcript.sourceSeconds);
   }
 
   private async listen(audio: string, seconds: number): Promise<{at: number; text: string}[]> {

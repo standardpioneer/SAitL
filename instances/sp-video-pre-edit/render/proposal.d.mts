@@ -6,7 +6,7 @@ export function lines(transcript: {speakers: string[]; words: [number, string, n
 export function tidy(cuts: Cut[], sourceSeconds: number): Cut[];
 export function promptFor(
   transcript: Transcript,
-  request: {topic: string; instructions?: string | null; intents?: string[]}
+  request: {topic: string; instructions?: string | null; intents?: string[]; previous?: Cut[]}
 ): string;
 export function proposalFrom(
   answer: {cuts: Cut[]; judgmentCalls: string[]},

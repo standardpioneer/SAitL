@@ -8,7 +8,12 @@ import {intent} from './intents';
 vi.hoisted(() => {
   HTMLElement.prototype.attachInternals = () => ({form: null, labels: [], setFormValue() {}, setValidity() {}, states: new Set()}) as never;
 });
-vi.mock('@df/state', () => ({saveEditChoices: async () => {}}));
+const asked = vi.hoisted(() => ({for: [] as string[], saved: [] as any[]}));
+vi.mock('@df/state', () => ({
+  saveEditChoices: async (_: string, choices: unknown) => { asked.saved.push(choices); },
+  loadProposeStatus: async () => ({state: null, message: ''}),
+  askForCuts: async (_: string, instructions: string) => { asked.for.push(instructions); },
+}));
 
 const say = (text: string, from: number, speaker: number) =>
   text.split(' ').map((word, i) => [from + i * 0.5, word, speaker] as [number, string, number]);
@@ -91,10 +96,31 @@ describe(intent('ac369ced'), () => {
 });
 
 describe(intent('eaa69d81'), () => {
+  const press = async (page: Awaited<ReturnType<typeof editor>>) => {
+    const box: any = page.root.querySelector('md-outlined-text-field');
+    box.value = 'keep the part about lunch';
+    box.dispatchEvent(new Event('input'));
+    page.root.querySelector<HTMLElement>('md-filled-button')!.click();
+    await vi.waitFor(() => expect(asked.for).toContain('keep the part about lunch'));
+  };
   it('lets me ask, in the editor, for the cuts to be changed to suit what I describe', async () => {
+    await press(await editor());
+  });
+  it('keeps what I set by hand when it asks, including a block I kept', async () => {
     const page = await editor();
-    const buttons = [...page.root.querySelectorAll('button, md-filled-button, md-outlined-button')];
-    expect(buttons.map((button) => button.textContent!.trim()).filter((text) => /cuts|apply/i.test(text))).not.toEqual([]);
+    await page.click('open');
+    await page.tick(/Remove this block/);
+    await press(page);
+    const choices = asked.saved.at(-1);
+    expect(Object.values(choices.items).sort()).toEqual(['cut', 'keep', 'keep', 'keep']);
+    expect(choices.switched).toEqual({});
+  });
+  it('highlights what the last description changed', async () => {
+    const page = await editor();
+    page.view.cuts = {...page.view.cuts, cuts: [], previous: page.view.cuts.cuts};
+    await page.view.updateComplete;
+    expect([...page.root.querySelectorAll('.w.changed')].map((word) => word.textContent)).toEqual(['lunch', 'was', 'great']);
+    expect(page.text()).toContain('changed 3 words');
   });
 });
 

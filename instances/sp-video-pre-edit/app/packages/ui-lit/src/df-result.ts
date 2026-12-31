@@ -13,6 +13,7 @@ import './material-design-init.js';
 export class DfResult extends LitElement {
   @property() declare requestId: string;
   @property() declare topic: string;
+  @property() declare instructions: string;
   @state() declare private job: JobStatus | null;
   @state() declare private transcript: TimedTranscript | null;
   @state() declare private cuts: CutList | null;
@@ -25,6 +26,7 @@ export class DfResult extends LitElement {
     super();
     this.requestId = '';
     this.topic = '';
+    this.instructions = '';
     this.job = null;
     this.transcript = null;
     this.cuts = null;
@@ -90,6 +92,7 @@ export class DfResult extends LitElement {
       return html`${back}<h2>${this.topic}</h2>
         ${this.videos()}
         <df-transcript .requestId=${this.requestId} .transcript=${this.transcript} .saved=${this.choices}
+          .instructions=${this.instructions} @proposed=${this.reloadCuts}
           .cuts=${this.cuts ?? {sourceSeconds: this.transcript.sourceSeconds, cuts: [], judgmentCalls: [], words: []}}
         ></df-transcript>
         <df-make-version .requestId=${this.requestId} @made=${this.reloadVersions}></df-make-version>`;
@@ -128,6 +131,10 @@ export class DfResult extends LitElement {
       </div>`)}
     </section>`;
   }
+
+  private reloadCuts = async (): Promise<void> => {
+    this.cuts = await loadCutList(this.requestId);
+  };
 
   private reloadVersions = async (): Promise<void> => {
     this.versions = await loadVideoVersions(this.requestId);

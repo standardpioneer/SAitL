@@ -103,3 +103,5 @@ Limits of the passes: the six that rest on Claude's judgment passed on one run w
 For Phase 3: writing tests from intents found two faults nobody had noticed (the short word and the clipped start), in features that looked finished. Failing tests need their own command, so that an unbuilt intent does not block a deployment.
 
 **Fixed the same day** (rendering only): the two clipping faults, leaving 5 intents failing. On the December recording, the old cutting left 57 of 2602 kept words mostly missing from the video; the new cutting leaves none. The video grew from 21.6 to 22.2 minutes, and removed ums mostly still heard went from 5 to 7 of 137. Measured from cut times, not by watching. Deployed 2026-12-31.
+
+**Instructions box built** (tried locally and in the cloud on test videos, deployed 2026-12-31): one box that sets up whole stretches from a description and highlights what changed. 3 intents still fail: repeated phrases, on-screen steps, nightly Zoom import. Single throwaway words cannot be changed by describing them.

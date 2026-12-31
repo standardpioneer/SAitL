@@ -88,6 +88,17 @@ export async function askForVersion(id: string): Promise<JobStatus> {
   return call<JobStatus>(`/api/requests/${id}/render`, {method: 'POST'});
 }
 
+export async function loadProposeStatus(id: string): Promise<JobStatus> {
+  return call<JobStatus>(`/api/requests/${id}/propose`);
+}
+
+/** Asks for new cuts to suit what is described. */
+export async function askForCuts(id: string, instructions: string): Promise<JobStatus> {
+  return call<JobStatus>(`/api/requests/${id}/propose`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({instructions}),
+  });
+}
+
 export async function loadTranscribeStatus(id: string): Promise<JobStatus> {
   return call<JobStatus>(`/api/requests/${id}/transcribe`);
 }

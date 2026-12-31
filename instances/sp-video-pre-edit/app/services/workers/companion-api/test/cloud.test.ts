@@ -132,6 +132,18 @@ describe('cloud processing', () => {
     expect(asked).toHaveLength(0);
   });
 
+  it('makes new cuts when asked, keeping the old list to show what changed', async () => {
+    write('words', {sourceSeconds: 40, speakers: ['Dana'], pauses: [], words: [[1, 'hello', 0]]});
+    write('cuts', {cuts: [{from: 20, to: 30, what: 'Lunch.'}]});
+    write('propose', {state: 'waiting', message: ''});
+    await processor().alarm();
+    expect(read('cuts').cuts[0]).toMatchObject({from: 0, to: 15});
+    expect(read('cuts').previous).toEqual([{from: 20, to: 30, what: 'Lunch.'}]);
+    expect(asked[0].input.messages[0].content).toContain('20 to 30: Lunch.');
+    expect(read('propose').state).toBeNull();
+    expect(calls).toEqual([]);
+  });
+
   it('renders a version that was asked for and keeps the earlier one', async () => {
     write('words', {words: [], pauses: [], speakers: []});
     write('render', {state: 'waiting', message: ''});

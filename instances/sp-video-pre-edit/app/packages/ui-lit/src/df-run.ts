@@ -2,7 +2,7 @@ import {SignalWatcher} from '@lit-labs/signals';
 import {css, html, LitElement, nothing} from 'lit';
 import {customElement, state} from 'lit/decorators.js';
 import type {EditRequest} from '@df/types';
-import {createEditRequest, editRequestState, removeEditRequest, resumeEditRequest} from '@df/state';
+import {createEditRequest, editRequestState, loadEditRequests, removeEditRequest, resumeEditRequest} from '@df/state';
 import './df-result.js';
 import './material-design-init.js';
 
@@ -78,7 +78,8 @@ export class DfRun extends SignalWatcher(LitElement) {
     return html`
       ${this.example
         ? html`<df-result .requestId=${this.example.id} .topic=${this.example.topic}
-            @close=${() => { this.example = null; }}></df-result>`
+            .instructions=${this.example.instructions ?? ''}
+            @close=${() => { this.example = null; void loadEditRequests(); }}></df-result>`
         : nothing}
       <div ?hidden=${Boolean(this.example)}>
       <section class="card">

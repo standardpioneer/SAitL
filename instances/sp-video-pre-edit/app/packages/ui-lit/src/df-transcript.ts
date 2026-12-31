@@ -1,7 +1,7 @@
 import {css, html, LitElement, nothing} from 'lit';
 import {customElement, property, state} from 'lit/decorators.js';
 import type {CutList, EditChoices, TimedTranscript} from '@df/types';
-import {saveEditChoices} from '@df/state';
+import {askForCuts, loadProposeStatus, saveEditChoices} from '@df/state';
 import {clock} from './clock.js';
 import {blockKey, buildItems, isOn, isRemoved, noChoices, paint, wordTypes, type Item, type WordType} from './marks.js';
 import './material-design-init.js';
@@ -20,6 +20,12 @@ export class DfTranscript extends LitElement {
   @property({attribute: false}) declare transcript: TimedTranscript;
   @property({attribute: false}) declare cuts: CutList;
   @property({attribute: false}) declare saved: EditChoices | null;
+  @property() declare instructions: string;
+  @state() declare private described: string;
+  /** Whether new cuts are being made. */
+  @state() declare private asking: boolean;
+  @state() declare private askFailed: string;
+  private poll: ReturnType<typeof setTimeout> | undefined;
   @state() declare private choices: EditChoices;
   @state() declare private status: string;
   /** Where a drag across words began and where it is now. */
@@ -33,6 +39,10 @@ export class DfTranscript extends LitElement {
     super();
     this.requestId = '';
     this.saved = null;
+    this.instructions = '';
+    this.described = '';
+    this.asking = false;
+    this.askFailed = '';
     this.choices = noChoices();
     this.status = '';
     this.drag = null;
@@ -67,6 +77,7 @@ export class DfTranscript extends LitElement {
     .out { text-decoration: line-through; color: #8a5a50; background: #f8e9e5; }
     .own { outline: 2px solid #7a5a00; }
     .sel { background: #cfe0f5; }
+    .changed { background: #ffe58a; color: #3d2f00; }
     .words { user-select: none; }
     .turn button {
       font: inherit; font-size: 0.75rem; line-height: 1.4; margin-right: 8px; padding: 1px 8px; cursor: pointer;
@@ -78,6 +89,7 @@ export class DfTranscript extends LitElement {
   `;
 
   override willUpdate(changed: Map<string, unknown>): void {
+    if (changed.has('instructions')) this.described = this.instructions;
     if (changed.has('saved')) this.choices = this.saved ?? noChoices();
     if (changed.has('transcript') || changed.has('cuts') || changed.has('saved')) this.rebuild();
   }
@@ -92,11 +104,95 @@ export class DfTranscript extends LitElement {
     });
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // Cuts asked for earlier may still be on their way.
+    void this.follow(false);
+  }
+
+  private async follow(waited: boolean): Promise<void> {
+    clearTimeout(this.poll);
+    if (!this.requestId) await this.updateComplete;
+    try {
+      const job = await loadProposeStatus(this.requestId);
+      this.asking = job.state === 'waiting' || job.state === 'working';
+      this.askFailed = job.state === 'failed' ? job.message : '';
+      if (this.asking) this.poll = setTimeout(() => this.follow(true), 3000);
+      else if (waited && !this.askFailed) this.dispatchEvent(new Event('proposed'));
+    } catch (error) {
+      if (waited) this.poll = setTimeout(() => this.follow(true), 3000);
+    }
+  }
+
+  private describe = async (): Promise<void> => {
+    this.asking = true;
+    this.askFailed = '';
+    this.holdKeptBlocks();
+    try {
+      clearTimeout(this.timer);
+      this.save();
+      await this.queue;
+      await askForCuts(this.requestId, this.described.trim());
+      await this.follow(true);
+    } catch (error) {
+      this.asking = false;
+      this.askFailed = (error as Error).message;
+    }
+  };
+
+  /**
+   * A choice about a block is by its place in the list, which new cuts change. A block you kept
+   * becomes marks on its words, which new cuts cannot undo.
+   */
+  private holdKeptBlocks(): void {
+    const switched = Object.fromEntries(Object.entries(this.choices.switched).filter(([key]) => !key.startsWith('block:')));
+    const held = this.items.map((_, i) => i).filter((i) => {
+      const block = this.items[i].block;
+      return block >= 0 && this.choices.switched[blockKey(block)] === false && !this.choices.items[i];
+    });
+    const choices = {...this.choices, switched};
+    this.choices = {...choices, items: paint(this.items, choices, wordTypes(choices), held, false)};
+  }
+
+  /** Which words the last description added to or took from what is removed. */
+  private changes(types: WordType[]): boolean[] {
+    if (!this.cuts.previous) return this.items.map(() => false);
+    const before = buildItems(this.transcript, this.cuts.previous, this.choices.custom);
+    const choices = {...this.choices, switched: Object.fromEntries(
+      Object.entries(this.choices.switched).filter(([key]) => !key.startsWith('block:')))};
+    return this.items.map((item, i) => isRemoved(item, i, choices, types) !== isRemoved(before[i], i, choices, types));
+  }
+
+  private description(changed: boolean[]) {
+    const count = changed.filter(Boolean).length;
+    return html`<section class="card">
+      <h2>Special instructions</h2>
+      <p>The transcript editor decides what is cut and what is kept, and you can change it directly. Or describe
+        what you want here, and I'll set up the cuts for you. I won't always get it right, so check the editor,
+        and keep adding suggestions until it's what you want.</p>
+      <md-outlined-text-field type="textarea" rows="3" maxlength="2000" label="What to keep or drop"
+        .value=${this.described} ?disabled=${this.asking}
+        @input=${(event: Event) => { this.described = (event.target as HTMLInputElement).value; }}
+      ></md-outlined-text-field>
+      <div><md-filled-button ?disabled=${this.asking} @click=${this.describe}>Set up the cuts</md-filled-button></div>
+      <p>This changes whole stretches, not single throwaway words; use the list below for those. Words you
+        marked yourself stay as you set them.</p>
+      ${this.asking ? html`<p role="status"><strong>Setting up the cuts. This takes a minute or so.</strong></p>` : nothing}
+      ${this.askFailed ? html`<p role="alert">The cuts were not changed. ${this.askFailed}</p>` : nothing}
+      ${!this.asking && this.cuts.previous
+        ? html`<p role="status">${count
+            ? html`Your last instructions changed ${count} words and silences, shown <span class="changed">like this</span>.`
+            : 'Your last instructions changed nothing that is marked.'}</p>`
+        : nothing}
+    </section>`;
+  }
+
   override render() {
     const types = wordTypes(this.choices);
     const out = this.items.map((item, i) => isRemoved(item, i, this.choices, types));
     const removed = this.items.reduce((sum, item, i) => sum + (out[i] ? item.to - item.from : 0), 0);
     const total = this.transcript.sourceSeconds;
+    const changed = this.changes(types);
     return html`
       <section class="card">
         <p><strong>${clock(total)} would become about ${clock(Math.round(total - removed))}.</strong>
@@ -105,6 +201,7 @@ export class DfTranscript extends LitElement {
           The picture has not been looked at: a silence may be something worth watching.</p>
         <p role="status">${this.status}</p>
       </section>
+      ${this.description(changed)}
       ${this.reasons(types, out)}
       ${this.cuts.judgmentCalls.length
         ? html`<section class="card"><h2>Choices you may want to change</h2>
@@ -115,15 +212,7 @@ export class DfTranscript extends LitElement {
         <p>Struck through means it would be removed. Click any word to overrule that; click it again to undo.
           A gold outline is a word you decided yourself. To change several at once, drag across them; to drop a
           whole turn, use the button beside it.</p>
-        ${this.sections.map((section) => this.section(section, types, out))}
-      </section>
-      <section class="card">
-        <h2>Anything else that is wrong?</h2>
-        <md-outlined-text-field type="textarea" rows="3" maxlength="2000" label="What should be different?"
-          .value=${this.choices.note}
-          @input=${(event: Event) => this.change({note: (event.target as HTMLInputElement).value})}
-        ></md-outlined-text-field>
-        <p>Saved with this video.</p>
+        ${this.sections.map((section) => this.section(section, types, out, changed))}
       </section>
     `;
   }
@@ -154,7 +243,7 @@ export class DfTranscript extends LitElement {
     </section>`;
   }
 
-  private section({block, start, end}: Section, types: WordType[], out: boolean[]) {
+  private section({block, start, end}: Section, types: WordType[], out: boolean[], changed: boolean[]) {
     const cut = block >= 0 ? this.cuts.cuts[block] : null;
     const from = Math.floor(this.items[start].from);
     const to = Math.floor(this.items[end - 1].to);
@@ -177,7 +266,7 @@ export class DfTranscript extends LitElement {
         ${turn.map((i) => {
           const item = this.items[i];
           return html`<span class="w ${item.pause ? 'silence' : ''} ${out[i] ? 'out' : item.types.length ? 'marked' : ''}
-            ${this.choices.items[i] ? 'own' : ''} ${this.dragged(i) ? 'sel' : ''}" title="${clock(Math.floor(item.from))} ${item.types.join(', ')}"
+            ${this.choices.items[i] ? 'own' : ''} ${changed[i] ? 'changed' : ''} ${this.dragged(i) ? 'sel' : ''}" title="${clock(Math.floor(item.from))} ${item.types.join(', ')}"
             @pointerdown=${(event: PointerEvent) => this.press(event, i)}
             @pointerenter=${() => { if (this.drag) this.drag = {from: this.drag.from, to: i}; }}>${item.text}</span> `;
         })}
@@ -188,12 +277,12 @@ export class DfTranscript extends LitElement {
     return html`<div class="section">
       <div class="head">
         <strong>${clock(from)} to ${clock(to)} · ${cut.why}</strong>
-        <label><input type="checkbox" .checked=${on}
+        <label><input type="checkbox" .checked=${on} ?disabled=${this.asking}
           @change=${(event: Event) => this.turn(blockKey(block), (event.target as HTMLInputElement).checked)}>
           Remove this block</label>
       </div>
       <p>${cut.what}</p>
-      <details ?open=${!on}><summary>Show the words</summary>${words()}</details>
+      <details ?open=${!on || changed.slice(start, end).some(Boolean)}><summary>Show the words</summary>${words()}</details>
     </div>`;
   }
 
@@ -270,6 +359,7 @@ export class DfTranscript extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    clearTimeout(this.poll);
     if (this.timer !== undefined) {
       clearTimeout(this.timer);
       this.save();
