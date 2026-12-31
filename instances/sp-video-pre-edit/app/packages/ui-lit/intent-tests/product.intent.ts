@@ -20,6 +20,11 @@ describe(intent('5646ed60'), () => {
     expect(heard(video, 400)).toBeGreaterThan(0.95);
     expect(heard(video, 1600)).toBeGreaterThan(0.95);
   });
+  it('leaves out a very short "um" between kept words', () => {
+    const source = record(5, [{from: 0.5, to: 2.02, hz: 400}, {from: 2.02, to: 2.14, hz: 900}, {from: 2.14, to: 4, hz: 1600}]);
+    const {video} = make(source, {...spoken, words: [[0.5, 'open', 0], [2.02, 'um', 0], [2.14, 'settings', 0]]});
+    expect(heard(video, 900)).toBeLessThan(0.06);
+  });
   it('keeps a very short word that I kept inside a removed block', () => {
     const source = record(5, [{from: 2, to: 2.12, hz: 900}]);
     const transcript = {...spoken, words: [[0.5, 'open', 0], [1.5, 'so', 0], [2, 'a', 0], [2.12, 'thing', 0], [4, 'then', 0]]};

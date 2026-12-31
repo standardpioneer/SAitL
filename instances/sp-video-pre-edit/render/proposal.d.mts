@@ -9,6 +9,6 @@ export function promptFor(
   request: {topic: string; instructions?: string | null; intents?: string[]; previous?: Cut[]}
 ): string;
 export function proposalFrom(
-  answer: {cuts: Cut[]; judgmentCalls: string[]},
+  answer: {cuts: Cut[]; judgmentCalls: string[]; kinds?: {phrase: string; remove: boolean}[]},
   sourceSeconds: number
-): {sourceSeconds: number; cuts: Cut[]; judgmentCalls: string[]; words: []};
+): {sourceSeconds: number; cuts: Cut[]; judgmentCalls: string[]; words: []; kinds: {phrase: string; remove: boolean}[]};

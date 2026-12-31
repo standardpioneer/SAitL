@@ -1,4 +1,4 @@
-import type {Cut, EditChoices, TimedTranscript} from '@df/types';
+import type {Cut, EditChoices, TimedTranscript, WordKind} from '@df/types';
 
 /** A word or a silence, with the stretch of the video that goes if it is removed. */
 export interface Item {
@@ -74,7 +74,36 @@ export function buildItems(transcript: TimedTranscript, blocks: Cut[], custom: s
     const doubled = next && !next.pause && next.speaker === item.speaker && said[i] !== '' && said[i] === said[i + 1];
     if (doubled || /[a-z]-$/i.test(item.text)) item.types.push('stutter');
   });
+  // A phrase said twice in a row, as in "we need to we need to": the first time goes.
+  for (let length = 4; length >= 2; length--) {
+    for (let i = 0; i + length * 2 <= items.length; i++) {
+      const twice = Array.from({length}, (_, n) => [i + n, i + length + n]).every(([a, b]) =>
+        said[a] !== '' && said[a] === said[b] && items[a].speaker === items[i].speaker && items[b].speaker === items[i].speaker);
+      // "years and years and" is said for effect, not by accident.
+      if (!twice || (said[i + length - 1] === 'and' && said[i] !== 'and')) continue;
+      for (let n = i; n < i + length; n++) if (!items[n].types.includes('stutter')) items[n].types.push('stutter');
+    }
+  }
   return items;
+}
+
+/**
+ * Takes up what a description said about words wherever they are said, such as "take out the likes".
+ * Each such wish is taken up once, so that a box ticked or unticked afterwards stays as you left it.
+ */
+export function heed(choices: EditChoices, kinds: WordKind[]): EditChoices {
+  const fresh = kinds.filter(({phrase, remove}) => choices.heard?.[phrase] !== remove);
+  if (!fresh.length) return choices;
+  const switched = {...choices.switched};
+  const custom = [...choices.custom];
+  const heard = {...choices.heard};
+  for (const {phrase, remove} of fresh) {
+    const known = builtIn.find((type) => type.key === phrase || type.match?.includes(phrase));
+    if (!known && !custom.includes(phrase)) custom.push(phrase);
+    switched[known?.key ?? `own:${phrase}`] = remove;
+    heard[phrase] = remove;
+  }
+  return {...choices, switched, custom, heard, before: {switched: choices.switched, custom: choices.custom}};
 }
 
 export const blockKey = (index: number) => `block:${index}`;

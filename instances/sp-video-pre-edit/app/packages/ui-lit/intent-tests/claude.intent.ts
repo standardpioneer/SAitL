@@ -58,3 +58,11 @@ describe(intent('185ad7c5'), () => {
 describe(intent('bd1031f5'), () => {
   it('carries out a spoken command and removes the command', () => removed('command', 'secret'));
 });
+
+describe(intent('eaa69d81'), () => {
+  it('turns "take out the likes" into a change to that kind of word', async () => {
+    const {kinds} = await proposeBlocks({sourceSeconds: 8, speakers: ['Dana'], pauses: [], words: [[0, 'Like,', 0], [1, 'open', 0], [2, 'settings.', 0]]},
+      {topic: 'Opening settings', instructions: 'Take out the likes.', intents: statements});
+    expect(kinds).toEqual([{phrase: 'like', remove: true}]);
+  });
+});

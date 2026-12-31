@@ -105,3 +105,5 @@ For Phase 3: writing tests from intents found two faults nobody had noticed (the
 **Fixed the same day** (rendering only): the two clipping faults, leaving 5 intents failing. On the December recording, the old cutting left 57 of 2602 kept words mostly missing from the video; the new cutting leaves none. The video grew from 21.6 to 22.2 minutes, and removed ums mostly still heard went from 5 to 7 of 137. Measured from cut times, not by watching. Deployed 2026-12-31.
 
 **Instructions box built** (tried locally and in the cloud on test videos, deployed 2026-12-31): one box that sets up whole stretches from a description and highlights what changed. 3 intents still fail: repeated phrases, on-screen steps, nightly Zoom import. Single throwaway words cannot be changed by describing them.
+
+**Three small fixes, 2026-12-31** (deployed): a phrase said twice in a row is offered for removal; a very short removed word no longer stays audible; a description can switch a kind of word ("take out the likes"). 2 intents still fail: on-screen steps and the nightly Zoom import. The repeat rule marks about 36 places on December, a few of which are emphasis rather than slips.

@@ -115,6 +115,17 @@ describe(intent('eaa69d81'), () => {
     expect(Object.values(choices.items).sort()).toEqual(['cut', 'keep', 'keep', 'keep']);
     expect(choices.switched).toEqual({});
   });
+  it('takes up, once, what I say about a kind of word, and highlights it', async () => {
+    const page = await editor();
+    page.view.cuts = {...page.view.cuts, previous: page.view.cuts.cuts, kinds: [{phrase: 'like', remove: true}]};
+    await page.view.updateComplete;
+    expect(page.removed()).toContain('like');
+    expect([...page.root.querySelectorAll('.w.changed')].map((word) => word.textContent)).toEqual(['like']);
+    await page.tick(/"like"/);
+    page.view.cuts = {...page.view.cuts};
+    await page.view.updateComplete;
+    expect(page.removed()).not.toContain('like');
+  });
   it('highlights what the last description changed', async () => {
     const page = await editor();
     page.view.cuts = {...page.view.cuts, cuts: [], previous: page.view.cuts.cuts};

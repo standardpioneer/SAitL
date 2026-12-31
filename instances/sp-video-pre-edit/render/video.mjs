@@ -42,7 +42,8 @@ export function makeVideo({source, transcript, cuts, saved, work, existing}) {
   for (const [from, to] of wanted) {
     const [a, b] = [edge(from, -1), edge(to, 1)];
     const last = parts[parts.length - 1];
-    if (last && a - last[1] < 3) last[1] = Math.max(last[1], b);
+    // Only stretches that touch are joined: a gap, however small, is something the editor shows as removed.
+    if (last && a <= last[1]) last[1] = Math.max(last[1], b);
     // However short: it holds something the editor shows as kept.
     else if (b > a) parts.push([a, b]);
   }

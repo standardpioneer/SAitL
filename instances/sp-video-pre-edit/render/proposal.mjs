@@ -5,18 +5,24 @@
 
 export const schema = {
   type: 'object',
-  required: ['cuts', 'judgmentCalls'],
+  required: ['cuts', 'judgmentCalls', 'kinds'],
   additionalProperties: false,
   properties: {
     cuts: {type: 'array', items: {type: 'object', required: ['from', 'to', 'why', 'what'], additionalProperties: false, properties: {
       from: {type: 'number'}, to: {type: 'number'}, why: {type: 'string'}, what: {type: 'string'}}}},
     judgmentCalls: {type: 'array', items: {type: 'string'}},
+    kinds: {type: 'array', items: {type: 'object', required: ['phrase', 'remove'], additionalProperties: false, properties: {
+      phrase: {type: 'string'}, remove: {type: 'boolean'}}}},
   },
 };
 
 export const system = `You propose what to leave out of a raw recording so that what remains teaches a student the named demo.
 Propose whole stretches only: before and after the demo, chit-chat, abandoned or repeated takes, waiting, side topics
 and repetition. Do not list single ums or stutters; those are handled separately.
+"kinds" is only for what the special instructions say about a word or phrase wherever it is said, such as "take out
+the likes" (phrase "like", remove true) or "leave the ums in" (phrase "um", remove false). The kinds already known are
+"um", "like", "so", "right", "okay", "yeah", "you know", "i mean", "stutter" and "pause" (long silences); otherwise give
+the words themselves. Leave it empty when the instructions say nothing of the sort.
 "from" and "to" are seconds, taken from the times in the transcript. Stretches must be in order and must not overlap.
 "why" is a label of a few words. "what" is one plain sentence on what is in the stretch.
 "judgmentCalls" lists at most four choices a person might well make differently, each in one or two plain sentences,
@@ -71,5 +77,8 @@ export function proposalFrom(answer, sourceSeconds) {
     cuts: tidy(answer.cuts, sourceSeconds),
     judgmentCalls: answer.judgmentCalls.slice(0, 4).map(String),
     words: [],
+    kinds: (answer.kinds ?? []).slice(0, 20)
+      .map((kind) => ({phrase: String(kind.phrase).trim().toLowerCase().slice(0, 60), remove: Boolean(kind.remove)}))
+      .filter((kind) => kind.phrase),
   };
 }

@@ -3,7 +3,7 @@ import {customElement, property, state} from 'lit/decorators.js';
 import type {CutList, EditChoices, TimedTranscript} from '@df/types';
 import {askForCuts, loadProposeStatus, saveEditChoices} from '@df/state';
 import {clock} from './clock.js';
-import {blockKey, buildItems, isOn, isRemoved, noChoices, paint, wordTypes, type Item, type WordType} from './marks.js';
+import {blockKey, buildItems, heed, isOn, isRemoved, noChoices, paint, wordTypes, type Item, type WordType} from './marks.js';
 import './material-design-init.js';
 
 /** Items in a row that are in the same block, or between blocks. */
@@ -91,6 +91,10 @@ export class DfTranscript extends LitElement {
   override willUpdate(changed: Map<string, unknown>): void {
     if (changed.has('instructions')) this.described = this.instructions;
     if (changed.has('saved')) this.choices = this.saved ?? noChoices();
+    if (changed.has('cuts') || changed.has('saved')) {
+      const heeded = heed(this.choices, this.cuts.kinds ?? []);
+      if (heeded !== this.choices) this.change(heeded);
+    }
     if (changed.has('transcript') || changed.has('cuts') || changed.has('saved')) this.rebuild();
   }
 
@@ -150,17 +154,21 @@ export class DfTranscript extends LitElement {
       const block = this.items[i].block;
       return block >= 0 && this.choices.switched[blockKey(block)] === false && !this.choices.items[i];
     });
-    const choices = {...this.choices, switched};
+    // Only what this description changes is shown as changed.
+    const choices = {...this.choices, switched, before: undefined};
     this.choices = {...choices, items: paint(this.items, choices, wordTypes(choices), held, false)};
   }
 
   /** Which words the last description added to or took from what is removed. */
   private changes(types: WordType[]): boolean[] {
     if (!this.cuts.previous) return this.items.map(() => false);
-    const before = buildItems(this.transcript, this.cuts.previous, this.choices.custom);
-    const choices = {...this.choices, switched: Object.fromEntries(
-      Object.entries(this.choices.switched).filter(([key]) => !key.startsWith('block:')))};
-    return this.items.map((item, i) => isRemoved(item, i, choices, types) !== isRemoved(before[i], i, choices, types));
+    const plain = (choices: EditChoices) => ({...choices, switched: Object.fromEntries(
+      Object.entries(choices.switched).filter(([key]) => !key.startsWith('block:')))});
+    const now = plain(this.choices);
+    const then = plain({...this.choices, ...this.choices.before});
+    const thenTypes = wordTypes(then);
+    const before = buildItems(this.transcript, this.cuts.previous, then.custom);
+    return this.items.map((item, i) => isRemoved(item, i, now, types) !== isRemoved(before[i], i, then, thenTypes));
   }
 
   private description(changed: boolean[]) {
@@ -175,7 +183,7 @@ export class DfTranscript extends LitElement {
         @input=${(event: Event) => { this.described = (event.target as HTMLInputElement).value; }}
       ></md-outlined-text-field>
       <div><md-filled-button ?disabled=${this.asking} @click=${this.describe}>Set up the cuts</md-filled-button></div>
-      <p>This changes whole stretches, not single throwaway words; use the list below for those. Words you
+      <p>This can change whole stretches, and a kind of word everywhere, as in "take out the likes". Words you
         marked yourself stay as you set them.</p>
       ${this.asking ? html`<p role="status"><strong>Setting up the cuts. This takes a minute or so.</strong></p>` : nothing}
       ${this.askFailed ? html`<p role="alert">The cuts were not changed. ${this.askFailed}</p>` : nothing}

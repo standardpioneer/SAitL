@@ -39,6 +39,13 @@ export interface CutList {
   words: {speaker: string; um: number; youKnow: number; repeats: number}[];
   /** The stretches this list replaced, when it was made again to suit a description. */
   previous?: Cut[];
+  /** What a description said about words wherever they are said. */
+  kinds?: WordKind[];
+}
+
+export interface WordKind {
+  phrase: string;
+  remove: boolean;
 }
 
 /** Every word of a video with when it starts, and the silences. Times are in seconds. */
@@ -60,6 +67,10 @@ export interface EditChoices {
   /** Throwaway words or phrases the person added. */
   custom: string[];
   note: string;
+  /** What has been taken up from descriptions, by phrase. */
+  heard?: Record<string, boolean>;
+  /** How words were set before the last description, to show what it changed. */
+  before?: {switched: Record<string, boolean>; custom: string[]};
 }
 
 export interface VideoVersion {
