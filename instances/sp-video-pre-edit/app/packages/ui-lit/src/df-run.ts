@@ -4,6 +4,7 @@ import {customElement, state} from 'lit/decorators.js';
 import type {EditRequest} from '@df/types';
 import {createEditRequest, editRequestState, loadEditRequests, removeEditRequest, resumeEditRequest} from '@df/state';
 import './df-result.js';
+import './df-zoom.js';
 import './material-design-init.js';
 
 // Zoom saves its transcript as ".transcript"; inside, it is the same as .vtt.
@@ -136,6 +137,7 @@ export class DfRun extends SignalWatcher(LitElement) {
               </div>`}
         </form>
       </section>
+      <df-zoom @imported=${() => void loadEditRequests()}></df-zoom>
       ${items.length
         ? html`<section class="card">
             <h2>Your videos</h2>
@@ -153,6 +155,7 @@ export class DfRun extends SignalWatcher(LitElement) {
       : `Transcript not saved: ${item.transcriptName}`;
     return html`<div class="item">
       <strong>${item.topic}</strong>
+      ${item.zoomStart ? html`<p><strong>From Zoom.</strong> Meeting of ${new Date(item.zoomStart).toLocaleString()}.</p>` : nothing}
       <p>${item.videoName} (${size(item.videoSize)}). ${transcript}. Added ${new Date(item.createdAt).toLocaleString()}.</p>
       ${item.instructions ? html`<p>Special instructions: ${item.instructions}</p>` : nothing}
       ${item.status === 'ready'

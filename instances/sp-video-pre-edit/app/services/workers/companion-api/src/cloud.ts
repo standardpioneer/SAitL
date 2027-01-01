@@ -12,6 +12,7 @@ import {
   helperRunning, PART_BYTES, readJson, saveJson, storedKey, transcriptKey, versionKey, versions, videoKey,
   type Job, type UploadedPart, type VideoBucket,
 } from './requests';
+import {runZoomCheck, zoomCheck, zoomConfigured, zoomFailed, type ZoomEnv} from './zoom';
 
 const MODEL = '@cf/openai/whisper-large-v3-turbo';
 export const BLOCKS_MODEL = 'anthropic/claude-sonnet-5.6';
@@ -59,7 +60,7 @@ export interface ProcessorState {
   };
 }
 
-export interface ProcessorEnv {
+export interface ProcessorEnv extends ZoomEnv {
   DB: D1Database;
   STORAGE: unknown;
   AI: {run(model: string, input: Record<string, unknown>, options?: {gateway: {id: string}}): Promise<unknown>};
@@ -74,7 +75,7 @@ interface Recording {
 
 export interface Task {
   id: string;
-  kind: 'transcribe' | 'render' | 'propose';
+  kind: 'transcribe' | 'render' | 'propose' | 'zoom';
   attempts: number;
   /** Set once the container has been given a render, which is then only watched. */
   started?: boolean;
@@ -102,6 +103,7 @@ export class Processor {
       return;
     }
     await this.ctx.storage.put('task', task);
+    if (task.kind === 'zoom') return this.importFromZoom(task);
     try {
       // A recording deleted while it was being worked on is dropped.
       const row = await this.env.DB.prepare('SELECT id, transcript_saved, topic, instructions FROM edit_requests WHERE id = ?')
@@ -132,12 +134,36 @@ export class Processor {
     }
   }
 
+  /** One file at a time, so that each gets a whole alarm and a failure repeats only that one. */
+  private async importFromZoom(task: Task): Promise<void> {
+    try {
+      if (await runZoomCheck(this.env, this.bucket)) await this.ctx.storage.put('task', {...task, attempts: 0});
+      else await this.ctx.storage.delete('task');
+      await this.ctx.storage.setAlarm(Date.now());
+    } catch (error) {
+      console.error('Could not check Zoom', error);
+      if (task.attempts + 1 < ATTEMPTS) {
+        await this.ctx.storage.put('task', {...task, attempts: task.attempts + 1});
+        await this.ctx.storage.setAlarm(Date.now() + RETRY_MS);
+      } else {
+        await zoomFailed(this.bucket, String((error as Error).message).slice(0, 500));
+        await this.ctx.storage.delete('task');
+        await this.ctx.storage.setAlarm(Date.now());
+      }
+    }
+  }
+
   private get bucket(): VideoBucket {
     return this.env.STORAGE as VideoBucket;
   }
 
-  /** The oldest job there is. The Mac, when its helper is running, is left to do them all. */
+  /** A Zoom check comes first, then the oldest job there is. The Mac, when its helper is running, is left to do them all. */
   private async next(): Promise<Task | null> {
+    // Zoom is checked whether or not the Mac helper is running, which does not do that.
+    if (zoomConfigured(this.env)) {
+      const {state} = await zoomCheck(this.bucket);
+      if (state === 'waiting' || state === 'working') return {id: 'zoom', kind: 'zoom', attempts: 0};
+    }
     if (await helperRunning(this.bucket)) return null;
     const {results} = await this.env.DB
       .prepare(`SELECT id, transcript_saved FROM edit_requests WHERE status = 'ready' ORDER BY created_at, id`)

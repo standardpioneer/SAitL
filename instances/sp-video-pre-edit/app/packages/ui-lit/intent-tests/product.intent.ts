@@ -7,7 +7,11 @@ import {handleRequest, type WorkerEnv} from '../../../services/workers/companion
 // @ts-expect-error: plain JavaScript run on the Mac.
 import {transcribe} from '../../../../render/transcribe.mjs';
 import {Processor} from '../../../services/workers/companion-api/src/cloud';
+// @ts-expect-error: plain JavaScript shared by the Mac and the cloud.
+import {assemble} from '../../../../render/speech.mjs';
+import {answerFor, app as drafting} from '../../../services/workers/companion-api/test/redesign-stand-in';
 import {ids, intent} from './intents';
+import {file, meeting, standIn} from '../../../services/workers/companion-api/test/zoom-stand-in';
 import {brightest, digest, folder, heard, make, record, sound} from './video';
 
 /** Three words, each a tone, with an "um" in the middle that is removed by default. */
@@ -120,7 +124,7 @@ describe(intent('6a67d904'), () => {
 async function app() {
   const {DatabaseSync} = await import('node:sqlite');
   const sqlite = new DatabaseSync(':memory:');
-  for (const file of ['0005_requests.sql', '0006_instructions.sql']) {
+  for (const file of ['0005_requests.sql', '0006_instructions.sql', '0007_zoom.sql']) {
     sqlite.exec(readFileSync(new URL(`../../../services/workers/companion-api/migrations/${file}`, import.meta.url), 'utf8'));
   }
   const statement = (sql: string, values: any[] = []): any => {
@@ -185,9 +189,48 @@ describe(intent('4c71267a'), () => {
   it.todo('works from a phone, for the operations that suit one (not yet listed)');
 });
 
+/** Recordings are brought in from a stand-in Zoom; none of these has met the real one. */
+const settings = () => JSON.parse(readFileSync(join(__dirname, '../../../companion.config.json'), 'utf8'));
+const recording = () => meeting('m==', [file('v', 'MP4', '2026-12-30T15:00:00Z', 'video'),
+  file('t', 'TRANSCRIPT', '2026-12-30T15:00:00Z', 'WEBVTT')]);
+
 describe(intent('9accd6a0'), () => {
-  it('has something that imports Zoom recordings each night', () => {
-    expect(existsSync(new URL('../../../services/workers/companion-api/src/zoom.ts', import.meta.url)), 'not built').toBe(true);
+  it('brings a new recording in, ready to be transcribed', async () => {
+    const app = standIn();
+    app.zoom.meetings = [recording()];
+    await app.check();
+    expect(app.videos()).toMatchObject([{status: 'ready', topic: 'Deploying a page'}]);
+  });
+  it('does so each night without being asked: switched on', () => {
+    expect(settings().zoom.nightly, 'the nightly check is off').toBe(true);
+  });
+});
+
+describe(intent('bec80c33'), () => {
+  const transcript = (...spoken: [number, string][]) => (assemble({
+    sourceSeconds: 100, cues: [], silences: [], spoken: spoken.map(([at, text]) => ({at, text})),
+  }) as {words: [number, string, number][]}).words.map(([, text]) => text).join(' ');
+
+  it('leaves out a "thank you" made up in a quiet stretch', () => {
+    expect(transcript([8.14, 'Thank'], [8.42, 'you.'], [30, 'Thank'], [30.12, 'you.'], [62.38, 'Thank'], [63.78, 'you.'],
+      [70, 'Open'], [70.4, 'settings.'])).toBe('Open settings.');
+  });
+  it('keeps a "thank you" said along with other words', () => {
+    expect(transcript([10, 'Done,'], [10.5, 'thank'], [10.8, 'you.'])).toBe('Done, thank you.');
+  });
+});
+
+describe(intent('f3628f97'), () => {
+  // That the Workflow tab shows the draft and saves it on Accept is tested in df-workflow-update.test.ts.
+  it('drafts a workflow to match changed intents, which saves once accepted', async () => {
+    let key = '';
+    const made = await drafting(() => answerFor(key));
+    key = `i-${(await made.addIntent('Say when it is done.')).id.slice(0, 8)}`;
+    const draft = (await made.call('POST', '/api/workflow/proposal')).body;
+    expect((await made.call('PUT', '/api/workflow', draft.record)).status).toBe(201);
+    const {intents} = (await made.call('GET', '/api/intents')).body;
+    const designed = (await made.call('GET', '/api/workflow')).body.latest.record.intents;
+    expect(Object.values(designed).map((entry: any) => entry.id).sort()).toEqual(intents.map((entry: any) => entry.id).sort());
   });
 });
 
@@ -226,7 +269,17 @@ describe(intent('7b3dcd1b'), () => {
 });
 
 describe(intent('830800d8'), () => {
-  it('is built', () => {
-    expect(existsSync(join(__dirname, '../../../services/workers/companion-api/src/zoom.ts')), 'not built').toBe(true);
+  it('removes a stored meeting from Zoom, even one since deleted from the app', async () => {
+    const app = standIn();
+    app.zoom.meetings = [recording()];
+    await app.check();
+    app.db.sqlite.exec('DELETE FROM edit_requests');
+    app.env.ZOOM_DELETE = 'on';
+    await app.check();
+    expect(app.zoom.deleted).toHaveLength(1);
+    expect(app.videos()).toEqual([]);
+  });
+  it('does so for real: switched on', () => {
+    expect(settings().zoom.deleteAfterCopy, 'removing from Zoom is off').toBe(true);
   });
 });

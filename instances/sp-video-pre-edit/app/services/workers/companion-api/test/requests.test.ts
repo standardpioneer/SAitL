@@ -9,7 +9,7 @@ const {readFileSync} = process.getBuiltinModule('node:fs');
 
 function database() {
   const sqlite = new DatabaseSync(':memory:');
-  for (const file of ['0005_requests.sql', '0006_instructions.sql']) {
+  for (const file of ['0005_requests.sql', '0006_instructions.sql', '0007_zoom.sql']) {
     sqlite.exec(readFileSync(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
   }
   const statement = (sql: string, values: unknown[] = []): any => {

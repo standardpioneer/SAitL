@@ -1,9 +1,11 @@
 import type {D1Database} from './d1';
 import {HttpError, jsonBody, jsonResponse, text} from './http';
 import {handleWorkflow} from './workflow';
+import {handleRedesign} from './redesign';
 import {handleIntents} from './intents';
 import {handleRequests, type VideoBucket} from './requests';
 import {kickProcessor, type ProcessorNamespace} from './cloud';
+import {askNightly, handleZoom, type ZoomEnv} from './zoom';
 import {handleModels, type AiBinding} from './models';
 
 const PHOTO_LIMIT_BYTES = 12 * 1024 * 1024;
@@ -53,7 +55,7 @@ interface KVNamespace {
   list(options?: {prefix?: string}): Promise<KVNamespaceListResult>;
 }
 
-export interface WorkerEnv {
+export interface WorkerEnv extends Omit<ZoomEnv, 'DB' | 'ALLOWED_USERS'> {
   DB: D1Database;
   STORAGE: R2Bucket;
   KV?: KVNamespace;
@@ -82,7 +84,8 @@ export default {
     return handleRequest(request, env, context);
   },
   // Catches what nothing asked for at once, such as work left when the Mac helper was stopped.
-  scheduled(_event: unknown, env: WorkerEnv): Promise<void> {
+  async scheduled(_event: unknown, env: WorkerEnv): Promise<void> {
+    await askNightly(env, env.STORAGE as unknown as VideoBucket);
     return kickProcessor(env.PROCESSOR);
   },
 };
@@ -146,9 +149,17 @@ export async function handleRequest(
       return requests;
     }
 
+    const zoom = await handleZoom(request, env, env.STORAGE as unknown as VideoBucket);
+    if (zoom) {
+      if (request.method === 'POST' && zoom.ok) context.waitUntil?.(kickProcessor(env.PROCESSOR));
+      return zoom;
+    }
+
     const models = await handleModels(request, env.AI);
     if (models) return models;
 
+    const redesign = await handleRedesign(request, env.DB, env.AI);
+    if (redesign) return redesign;
     const workflow = await handleWorkflow(request, env.DB, identity);
     if (workflow) return workflow;
 

@@ -54,7 +54,7 @@ The phases below describe the goal. As of 2026-12-27, part of Phase 1 is built: 
   - Phase 5 is to set everything up to run on automatic, and then debug and fix as it breaks in all the unexpected places.
   - Some agentic work will be set to run on a schedule, such as "Every hour do ..."
   - Other work will be set up to run on other triggers, such as "If a new ... file shows up ..."
-  - In phase 5 your entire focus will be to use all of the relevant app UIs, your deployed Cloudflare OS UI, the Cloudflare UI, even your IDE and/or a Desktop frontier UI such as Claude Code, to debug an analyze what is happening, and make absolutely certain that everything is working perfectly - and if not, to apply the required fixes.
+  - In phase 5 your entire focus will be to use all of the relevant app UIs, your deployed Cloudflare OS UI, the Cloudflare UI, even your IDE and/or a Desktop frontier UI of your choice (Codex, Claude Code, Antigravity or similar), to debug an analyze what is happening, and make absolutely certain that everything is working perfectly - and if not, to apply the required fixes.
   - Phase 5 will call upon everything you learned in earlier phases 1-4
   
 #### Phase 4 _**Deployment**_ - Remote Deployment to Cloudflare OS:

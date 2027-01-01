@@ -1,5 +1,11 @@
 # SAitL Architecture
 
+## Harness Neutrality
+
+Nothing in SAitL requires or assumes Claude Code or any other particular desktop AI app.
+
+It must work for any bootcamp student, or anyone who finds it on GitHub, with the app they choose. `.agents/` is the source of rules and skills; folders for one app, such as `.claude/`, are optional extras that point to it. A model that the product itself calls is a separate choice from the desktop app.
+
 ## Current Component Boundaries
 
 SAitL keeps intent, workflow design, and supervision distinct:

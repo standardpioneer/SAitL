@@ -7,7 +7,7 @@ Designed 2026-12-30 from intents version 34 and accepted 2026-12-31. Redrawn 202
 ## What changed from the version 21 design
 
 - You edit the cuts, or just ask for the video. Nothing renders until you ask.
-- Zoom recordings come in each night and are then deleted from Zoom (neither built).
+- Zoom recordings come in each night (on) and are then deleted from Zoom (built, switched off).
 - Content is checked before you see the cuts. After you ask, a fix can remake the video but never change the cuts.
 - Removed words and short phrases go silent; blocks, whole turns and long stretches are cut. Nothing checks the screen.
 

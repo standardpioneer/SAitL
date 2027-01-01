@@ -115,3 +115,32 @@ For Phase 3: writing tests from intents found two faults nobody had noticed (the
 **Screen check timing, 2026-12-31** (deployed, verified in the cloud): intents accepted and recorded first (version 37), then built: the screen is checked only when a video is made. Tried with the Mac helper on a throwaway video. 2 intents fail: nightly Zoom import and deleting from Zoom, both unbuilt. The workflow chart does not yet reflect the two new intents.
 
 **Small cuts go silent, 2026-12-31** (deployed; checked in the cloud on a throwaway video): the Admin found the on-screen step rule was the wrong rule: a small cut took the picture with it, so talk could not be tidied without losing demo. Intent 79784eb1 was reworded and accepted first (version 38), then built. Removed words and short phrases go silent; a suggested block, a whole turn, or a highlighted stretch of 5 seconds or more is cut. The screen check is gone, with its cost and delay. December: about 26.5 minutes, 5.6 of them silent. No new video has been made under this rule from a real recording. For Phase 3: several rounds of step detection were built on an intent that a plain statement of what a cut is would have replaced.
+
+**Zoom import built, 2026-12-31** (not deployed): tested only against a stand-in Zoom. The two Zoom intent tests now run the behaviour and fail on one point each: the nightly check and the delete are switched off until one real recording has been compared.
+
+**Zoom import in use, phantom words, 2026-12-31 to 2027-01-01**: the import was deployed and one test recording arrived whole; the nightly check is on (deployed), delete still off. Intent "The transcript shows only words that were actually said." was accepted and recorded first (version 40), then built: a "thank you" with no other speech near it is dropped (deployed 2027-01-01). It covers only that phrase, so the intent is wider than its test. 1 intent fails: deleting from Zoom. The workflow chart does not yet reflect the new intent.
+
+**A changed intent must be followable in the app, 2027-01-01** (found by the Admin, not built): Claude offered to redraw the workflow from the desktop session. This instance's Workflow tab is read-only, so the app depends on Phase 3 work outside it. The Admin: any change of intent should always enable the UI to follow up with a change in workflow. `df-silence` built part of this (2026-12-29, lines at existing steps only); it never reached the template or this instance.
+
+**Workflow update from the app, 2027-01-01** (deployed): intent "When my intents change, I can update the workflow to match in the app from the workflow tab of the Companion App." recorded first (version 41), then built: the Workflow tab drafts an update with Claude, shows the changes, and saves only on Accept. Tried once against the real intents: 14 seconds, held together, not accepted. Not in the template, and `workflow/workflow.json` in the instance folder does not follow what is accepted in the app. The intent tests do not check how good a draft is.
+
+## High priority: what the desktop harness does for the Admin may belong in the app (2027-01-01)
+
+In the Admin's words:
+
+> Both admin and the harness become oblivious to the fact that this is quite often a very obvious and acute fact that "heh! Unless this truly is a one-time Phase 3 necessity, then it may need to be considered as an additional intent with respect to the UI itself. This happens a lot, and thus it needs to become a high priority in the Phase 3 Desktop harness workflow"
+
+"This" is a Phase 3 workflow being carried out for the Admin by a frontier lab's desktop harness.
+
+- **Seen here:** Claude redrew the workflow from the desktop session and offered to do it again, without asking whether the app should do it. The Admin noticed. It became intent f3628f97 and the Workflow tab update.
+- **What the harness should do:** before doing something for the Admin from the desktop, or asking them to, say whether it is truly one-time. If it may not be, propose it as an intent for the app.
+- **Status:** recorded only. It is a rule for how the desktop harness behaves in Phase 3, not for how the Workflow Orchestrator designs the agent's workflow. Added to `.agents/skills/saitl-supervisor-testing` on 2027-01-01; not yet seen at work in a later session.
+
+## Harness neutrality (2027-01-01)
+
+The Admin: SAitL must not treat Claude Code as the default, necessary or assumed. Recorded in `.agents/rules/saitl_architecture.md`.
+
+- **Unfixed:** the Mac helper of `sp-video-pre-edit` (`render/blocks.mjs`) runs the `claude` command to suggest cuts, so run locally without it there are none.
+- **Fixed:** the README named Claude Code as its one example of a desktop app.
+- **Not tested:** running SAitL from any other desktop app.
+

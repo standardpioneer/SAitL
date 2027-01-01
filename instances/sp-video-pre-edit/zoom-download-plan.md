@@ -1,6 +1,14 @@
 # Nightly Zoom import: plan
 
-Status: proposal, updated 2026-12-31. Nothing here is built.
+Status: deployed and run once against the real Zoom on 2026-12-31 (one test recording arrived whole). The nightly check is on, at 09:00 UTC (3am CST, 4am CDT). Removing from Zoom is still off (`zoom` in `app/companion.config.json`).
+
+To try it:
+
+1. Do the steps under "What you do" below. The secrets go to the Worker `saitl-sp-video-pre-edit-api`, and stay across deploys.
+2. Press "Check Zoom now" on the Run tab and compare what arrives with Zoom.
+3. When satisfied, set `nightly` and `deleteAfterCopy` to true and deploy.
+
+The signed-in account looked up is the first approved user; set the secret `ZOOM_USER` if your Zoom email differs. No title skip list is built. A copy that breaks starts that file again.
 
 Intent 9accd6a0: "Each of my Zoom cloud recordings, of any length, is in the app by the next morning, transcribed and marked for editing, without my doing anything."
 

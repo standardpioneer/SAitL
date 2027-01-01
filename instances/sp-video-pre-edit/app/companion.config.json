@@ -1,5 +1,6 @@
 {
   "schemaVersion": 2,
+  "zoom": {"nightly": true, "deleteAfterCopy": false},
   "name": "saitl-sp-video-pre-edit",
   "storage": "remote",
   "accountId": "b22fa15694f8fbaa0d46ac881d00f486",

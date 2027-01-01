@@ -17,6 +17,8 @@ export interface Settings {
   deployment: {siteOrigin: string; zoneName: string; accessAudience: string};
   /** A container in Cloudflare transcribes and renders when no Mac helper is running. */
   cloudProcessing?: boolean;
+  /** Zoom import: whether to check each night, and to clear Zoom of what is stored. Both off unless true. */
+  zoom?: {nightly: boolean; deleteAfterCopy: boolean};
 }
 
 export interface Users {
@@ -168,7 +170,11 @@ export function createWranglerConfigs(
     },
     api: {
       ...shared('api', '/api/*'),
-      vars: {ALLOWED_USERS: (isLocal ? [config.localIdentity.email] : config.approvedUsers).join(',')},
+      vars: {
+        ALLOWED_USERS: (isLocal ? [config.localIdentity.email] : config.approvedUsers).join(','),
+        ZOOM_NIGHTLY: config.zoom?.nightly ? 'on' : 'off',
+        ZOOM_DELETE: config.zoom?.deleteAfterCopy ? 'on' : 'off',
+      },
       d1_databases: [{
         binding: 'DB',
         database_name: config.name,

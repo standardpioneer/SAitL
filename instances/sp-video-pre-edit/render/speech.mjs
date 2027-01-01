@@ -27,6 +27,23 @@ export function silencesFrom(report, sourceSeconds) {
   return marks.flatMap((from, i) => (i % 2 ? [] : [[from, marks[i + 1] ?? sourceSeconds]]));
 }
 
+/** A "thank you" with no other speech within this many seconds was made up by the model in a quiet stretch. */
+const ALONE = 3;
+
+/** A speech model hearing near silence tends to write "Thank you." that nobody said. */
+export function unsaid(spoken) {
+  const plain = (word) => word.text.toLowerCase().replace(/[^a-z]/g, '');
+  // Every "thank you", as the positions of its two words.
+  const starts = spoken.flatMap((word, i) =>
+    plain(word) === 'thank' && spoken[i + 1] && plain(spoken[i + 1]) === 'you' ? [i] : []);
+  const thanks = new Set(starts.flatMap((i) => [i, i + 1]));
+  const other = spoken.filter((_, i) => !thanks.has(i));
+  const near = (i) => other.some(({at}) => Math.abs(at - spoken[i].at) < ALONE);
+  // The two words stay or go together.
+  const madeUp = new Set(starts.filter((i) => !near(i) && !near(i + 1)).flatMap((i) => [i, i + 1]));
+  return spoken.filter((_, i) => !madeUp.has(i));
+}
+
 export function assemble({sourceSeconds, cues, spoken, silences}) {
   const speakers = [...new Set(cues.map((cue) => cue.name))].sort();
   const distance = (cue, at) => Math.max(cue.from - at, at - cue.to, 0);
@@ -36,7 +53,7 @@ export function assemble({sourceSeconds, cues, spoken, silences}) {
   return {
     sourceSeconds,
     speakers: speakers.length ? speakers : ['Speaker'],
-    words: spoken.filter((word) => word.text.trim()).map(({at, text}) => [round(at), text.trim(), who(at)]),
+    words: unsaid(spoken.filter((word) => word.text.trim())).map(({at, text}) => [round(at), text.trim(), who(at)]),
     pauses: silences.map(([from, to]) => [round(from), round(to)]),
   };
 }

@@ -11,6 +11,19 @@ export interface EditRequest {
   /** The parts of the video that have arrived, so that an upload can carry on. */
   sentParts: number[];
   createdAt: string;
+  /** When the Zoom meeting it came from began; null for an upload. */
+  zoomStart?: string | null;
+}
+
+export interface ZoomStatus {
+  state: 'waiting' | 'working' | 'failed' | null;
+  message: string;
+  checkedAt: string | null;
+  imported: number;
+  cleared: number;
+  configured: boolean;
+  nightly: boolean;
+  deleting: boolean;
 }
 
 export interface EditRequestInput {

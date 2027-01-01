@@ -1,5 +1,5 @@
 import {computed, signal} from '@lit-labs/signals';
-import type {CutList, EditChoices, EditRequest, TimedTranscript, EditRequestInput, EditRequestState, VideoVersion, JobStatus} from '@df/types';
+import type {CutList, EditChoices, EditRequest, TimedTranscript, EditRequestInput, EditRequestState, VideoVersion, JobStatus, ZoomStatus} from '@df/types';
 import {resolveBackendUrl} from '../utils/companion-app-backend-url.js';
 import {fetchWithStartupRetry} from '../utils/fetch-with-startup-retry.js';
 
@@ -15,6 +15,7 @@ export const editRequestState = computed<EditRequestState>(() => ({
 }));
 
 const messages: Record<string, string> = {
+  'zoom-not-set-up': 'Zoom is not set up for this app yet.',
   unauthorized: 'You are not signed in as an approved user.',
   'video-too-large': 'That video is over 10 GB, the most this app takes.',
   'transcript-too-large': 'That transcript is over 5 MB. Check that it is the transcript and not the video.',
@@ -42,6 +43,14 @@ async function sendAgainOnFailure(path: string, body: Blob): Promise<void> {
       await new Promise((resolve) => setTimeout(resolve, retryDelaysMs[attempt]));
     }
   }
+}
+
+export async function loadZoomStatus(): Promise<ZoomStatus> {
+  return call<ZoomStatus>('/api/zoom');
+}
+
+export async function askForZoomCheck(): Promise<ZoomStatus> {
+  return call<ZoomStatus>('/api/zoom', {method: 'POST'});
 }
 
 export async function loadEditRequests(): Promise<void> {

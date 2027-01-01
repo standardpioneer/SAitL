@@ -1,6 +1,6 @@
 ---
 name: saitl-supervisor-testing
-description: Draft skill for building the SAitL Supervisor and testing runs locally.
+description: Draft skill for building the SAitL Supervisor and testing runs locally. Use it too for any work done for the Admin from a desktop AI app in Phase 3.
 ---
 
 # SAitL Supervisor and Local Testing
@@ -15,6 +15,7 @@ Follow the [SAitL architecture](../../rules/saitl_architecture.md), including th
 
 ## Initial Requirements
 
+- Before doing something for the Admin from the desktop, or asking them to, say whether it is truly a one-time Phase 3 necessity. If it may not be, propose it as an intent for the Companion App's UI. This happens often and is easy for both the Admin and the harness to miss, so treat it as high priority.
 - Build the Supervisor to receive the intent collection and workflow as distinct inputs, without owning intent changes or workflow design.
 - For each run, evaluate actual execution and results against every intent in the version used for that run. Record which intent and workflow versions were used.
 - Treat an invariant violation as a hard failure. Evaluate non-binary intents using appropriate measures or judgment, including human review where needed.

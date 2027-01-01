@@ -42,6 +42,8 @@ interface Row {
   status: 'uploading' | 'ready';
   created_by: string;
   created_at: string;
+  /** When the Zoom meeting it came from began. */
+  zoom_start?: string | null;
 }
 
 export const videoKey = (id: string) => `requests/${id}/source`;
@@ -98,7 +100,8 @@ export async function handleRequests(
 
 async function list(db: D1Database): Promise<Response> {
   const [requests, parts] = await db.batch([
-    db.prepare('SELECT * FROM edit_requests ORDER BY created_at DESC, id'),
+    db.prepare(`SELECT *, (SELECT meeting_start FROM zoom_files WHERE request_id = edit_requests.id LIMIT 1)
+      AS zoom_start FROM edit_requests ORDER BY created_at DESC, id`),
     db.prepare('SELECT request_id, part_number FROM edit_request_parts'),
   ]);
   const sent = (parts.results ?? []) as unknown as Array<{request_id: string; part_number: number}>;
@@ -119,6 +122,7 @@ function view(row: Row, sentParts: number[]) {
     partSize: PART_BYTES,
     sentParts,
     createdAt: row.created_at,
+    zoomStart: row.zoom_start ?? null,
   };
 }
 
