@@ -1,6 +1,6 @@
 # Nightly Zoom import: plan
 
-Status: deployed and run once against the real Zoom on 2026-12-31 (one test recording arrived whole). The nightly check is on, at 09:00 UTC (3am CST, 4am CDT). Removing from Zoom is still off (`zoom` in `app/companion.config.json`).
+Status: deployed and run once against the real Zoom on 2026-12-31 (one test recording arrived whole). The nightly check is on, at 09:00 UTC (3am CST, 4am CDT). Removing from Zoom is on since 2027-01-01 (`zoom` in `app/companion.config.json`).
 
 To try it:
 
