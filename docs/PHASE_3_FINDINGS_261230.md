@@ -140,7 +140,9 @@ In the Admin's words:
 
 The Admin: SAitL must not treat Claude Code as the default, necessary or assumed. Recorded in `.agents/rules/saitl_architecture.md`.
 
-- **Unfixed:** the Mac helper of `sp-video-pre-edit` (`render/blocks.mjs`) runs the `claude` command to suggest cuts, so run locally without it there are none.
+- **Unfixed:** the Mac helper of `sp-video-pre-edit` (`render/blocks.mjs`) runs the `claude` command to suggest cuts, so run locally without it there are none. The helper is also bound to the Mac. Set aside for now.
 - **Fixed:** the README named Claude Code as its one example of a desktop app.
 - **Not tested:** running SAitL from any other desktop app.
 
+
+**Workflow design from the app, and dF4cf, 2027-01-01**: intent "When I have no workflow yet, I can have one designed from my intents from the workflow tab of the Companion App." recorded first (version 42), then built. Tried once with this instance's intents and no workflow: 41 seconds, held together, nothing saved. It drew a screen-check task from an intent that no longer applies (7b3dcd1b). The update and the first design are both in dF4cf (built and tested, not committed or pushed). Not deployed to this instance. The in-app designer does not follow the Workflow Orchestrator skill's design tests or cost rules.

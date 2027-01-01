@@ -41,8 +41,18 @@ export const answerFor = (key: string): Answer => ({
   notes: [],
 });
 
-/** An app with a saved workflow that one intent serves. */
-export async function app(reply: (question: string) => Answer | string) {
+/** What Claude would answer when there is no workflow, for one intent. */
+export const firstFor = (key: string): Answer => ({
+  stages: [{id: 's', title: 'Stage'}],
+  tasks: [{...task('do', {intents: [key]}), entry: 'asked', end: 'done', outcomes: [], graphic: true}],
+  removeTasks: [],
+  handoffs: [],
+  titles: [{key, title: 'Do it'}],
+  notes: [],
+});
+
+/** An app with a saved workflow that one intent serves, or with no intent or workflow yet. */
+export async function app(reply: (question: string) => Answer | string, empty = false) {
   const asked: string[] = [];
   const env: WorkerEnv = {
     ALLOWED_USERS: 'owner@example.com', DB: database() as never, STORAGE: {} as never,
@@ -60,6 +70,7 @@ export async function app(reply: (question: string) => Answer | string) {
   };
   const addIntent = async (statement: string) =>
     (await call('POST', '/api/intents', {type: 'invariant', statement})).body;
+  if (empty) return {asked, call, addIntent};
   const first = await addIntent('Finish the job.');
   await call('PUT', '/api/workflow', {
     intentVersion: 1,

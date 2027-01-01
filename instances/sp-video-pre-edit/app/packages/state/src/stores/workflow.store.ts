@@ -44,7 +44,8 @@ export async function loadWorkflow(): Promise<void> {
 }
 
 const reasons: Record<string, string> = {
-  'draft-failed': 'Claude could not draft the update. Try again.',
+  'draft-failed': 'Claude could not draft the workflow. Try again.',
+  'no-intents': 'Add an intent on the Admin tab first.',
   'draft-did-not-hold-together': 'The draft had a gap in it, so it is not offered. Try again.',
 };
 
@@ -73,7 +74,7 @@ async function send<T>(path: string, method: string, body?: unknown): Promise<T>
   return payload;
 }
 
-/** Asks for the workflow to be drafted again to suit the intents as they now are. */
+/** Asks for a workflow, or a new version of it, drafted to suit the intents as they now are. */
 export function draftWorkflow(): Promise<void> {
   return drafting(async () => draftSignal.set(await send<WorkflowDraft>('/api/workflow/proposal', 'POST')));
 }

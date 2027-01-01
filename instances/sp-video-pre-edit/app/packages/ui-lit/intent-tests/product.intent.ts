@@ -9,7 +9,7 @@ import {transcribe} from '../../../../render/transcribe.mjs';
 import {Processor} from '../../../services/workers/companion-api/src/cloud';
 // @ts-expect-error: plain JavaScript shared by the Mac and the cloud.
 import {assemble} from '../../../../render/speech.mjs';
-import {answerFor, app as drafting} from '../../../services/workers/companion-api/test/redesign-stand-in';
+import {answerFor, app as drafting, firstFor} from '../../../services/workers/companion-api/test/redesign-stand-in';
 import {ids, intent} from './intents';
 import {file, meeting, standIn} from '../../../services/workers/companion-api/test/zoom-stand-in';
 import {brightest, digest, folder, heard, make, record, sound} from './video';
@@ -231,6 +231,18 @@ describe(intent('f3628f97'), () => {
     const {intents} = (await made.call('GET', '/api/intents')).body;
     const designed = (await made.call('GET', '/api/workflow')).body.latest.record.intents;
     expect(Object.values(designed).map((entry: any) => entry.id).sort()).toEqual(intents.map((entry: any) => entry.id).sort());
+  });
+});
+
+describe(intent('fd443408'), () => {
+  // That the Workflow tab offers it and saves it on Accept is tested in df-workflow-update.test.ts.
+  it('drafts a first workflow from the intents, which saves once accepted', async () => {
+    let key = '';
+    const made = await drafting(() => firstFor(key), true);
+    key = `i-${(await made.addIntent('Do the job.')).id.slice(0, 8)}`;
+    const draft = (await made.call('POST', '/api/workflow/proposal')).body;
+    expect((await made.call('PUT', '/api/workflow', draft.record)).status).toBe(201);
+    expect((await made.call('GET', '/api/workflow')).body.latest.version).toBe(1);
   });
 });
 

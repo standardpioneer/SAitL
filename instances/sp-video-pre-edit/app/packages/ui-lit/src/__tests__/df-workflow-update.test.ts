@@ -54,4 +54,30 @@ describe('the Workflow tab when intents have changed', () => {
     expect(sent).toContain('PUT /api/workflow');
     expect(text()).toContain('Version 2');
   });
+
+  it('offers to design the first one, and saves it on Accept', async () => {
+    let stored: object | null = null;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
+      const path = new URL(url, 'http://localhost').pathname;
+      if (path === '/api/intents') return Response.json({version: 2, intents: [intent('one', 'Finish the job.')]});
+      if (path === '/api/workflow/proposal') {
+        return Response.json({intentVersion: 2, notes: [], record: record(2, ['finish it'])});
+      }
+      if (init.method === 'PUT') stored = saved(1, record(2, ['finish it']));
+      return Response.json({latest: stored, previous: null});
+    }));
+    await Promise.all([loadIntents(), loadWorkflow()]);
+    const view = document.createElement('df-workflow');
+    document.body.replaceChildren(view);
+    await pause();
+    const button = () => view.shadowRoot!.querySelector<HTMLElement>('md-filled-button')!;
+    expect(button().textContent).toContain('Design the workflow');
+    button().click();
+    await pause();
+    expect(view.shadowRoot!.textContent).toContain('The proposed workflow');
+    expect(stored).toBeNull();
+    button().click();
+    await pause();
+    expect(view.shadowRoot!.textContent).toContain('Version 1');
+  });
 });

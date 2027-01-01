@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {answerFor, app} from './redesign-stand-in';
+import {answerFor, app, firstFor} from './redesign-stand-in';
 
 describe('drafting a workflow again', () => {
   it('drafts for an added intent, saves nothing, and saves on accept', async () => {
@@ -16,6 +16,18 @@ describe('drafting a workflow again', () => {
     expect(saved.status).toBe(201);
     expect(saved.body.latest.record.tasks[1].microtasks).toHaveLength(2);
     expect(saved.body.latest.record.tasks[1]).not.toHaveProperty('entry');
+  });
+
+  it('designs a first workflow, which saves once accepted', async () => {
+    let key = '';
+    const made = await app(() => firstFor(key), true);
+    expect((await made.call('POST', '/api/workflow/proposal')).body.error).toBe('no-intents');
+    key = `i-${(await made.addIntent('Do the job.')).id.slice(0, 8)}`;
+    const draft = await made.call('POST', '/api/workflow/proposal');
+    expect(draft.status).toBe(200);
+    expect((await made.call('GET', '/api/workflow')).body.latest).toBeNull();
+    expect((await made.call('PUT', '/api/workflow', draft.body.record)).status).toBe(201);
+    expect((await made.call('GET', '/api/workflow')).body.latest.version).toBe(1);
   });
 
   it('offers no draft that would not hold together', async () => {

@@ -72,7 +72,8 @@ export class DfWorkflow extends SignalWatcher(LitElement) {
         <h2>Workflow</h2>
         <p>${latest
           ? `Version ${latest.version}, saved ${new Date(latest.savedAt).toLocaleString()}.`
-          : loading ? 'Loading…' : 'No workflow yet. The Workflow Orchestrator designs it and saves it here.'}</p>
+          : loading ? 'Loading…' : intents.items.some((intent) => intent.status === 'active')
+            ? 'No workflow yet.' : 'No workflow yet. Add an intent on the Admin tab, then design one here.'}</p>
       </div>
       ${error ? html`<p class="error" role="alert">${error}</p>` : nothing}
       ${drift && drift.added.length + drift.changed.length + drift.retired.length
@@ -80,6 +81,8 @@ export class DfWorkflow extends SignalWatcher(LitElement) {
             ${list('Added', drift.added)}${list('Changed', drift.changed)}${list('Retired', drift.retired)}</div>
             ${this.updateOffer(latest!.record, intents.version)}`
         : nothing}
+      ${!latest && !loading && intents.items.some((intent) => intent.status === 'active')
+        ? this.updateOffer(null, intents.version) : nothing}
       ${changes && changes.added.length + changes.changed.length + changes.removed.length
         ? html`<div class="panel"><h3>Since version ${previous!.version}</h3>
             ${list('Tasks added', changes.added)}${list('Tasks changed', changes.changed)}${list('Tasks removed', changes.removed)}</div>`
@@ -88,8 +91,8 @@ export class DfWorkflow extends SignalWatcher(LitElement) {
     </section>`;
   }
 
-  /** Offers to bring the workflow up to date, and shows what would change before anything is saved. */
-  private updateOffer(record: WorkflowRecord, intentVersion: number | null) {
+  /** Offers a first workflow, or to bring it up to date, and shows it before anything is saved. */
+  private updateOffer(record: WorkflowRecord | null, intentVersion: number | null) {
     const {draft, drafting, draftError} = workflowState.get();
     const error = draftError ? html`<p class="error" role="alert">${draftError}</p>` : nothing;
     if (drafting) {
@@ -99,12 +102,12 @@ export class DfWorkflow extends SignalWatcher(LitElement) {
     // A draft made before the latest change to the intents is of no use.
     if (!draft || draft.intentVersion !== intentVersion) {
       return html`${error}<div class="actions">
-        <md-filled-button @click=${draftWorkflow}>Update the workflow</md-filled-button>
-        <p>Claude drafts it. You see what would change before anything is saved.</p></div>`;
+        <md-filled-button @click=${draftWorkflow}>${record ? 'Update' : 'Design'} the workflow</md-filled-button>
+        <p>Claude drafts it. You see ${record ? 'what would change' : 'it'} before anything is saved.</p></div>`;
     }
-    const changes = draftChanges(record, draft.record);
+    const changes = draftChanges(record ?? {...draft.record, tasks: [], handoffs: []}, draft.record);
     return html`${error}<div class="panel draft">
-      <h3>What would change</h3>
+      <h3>${record ? 'What would change' : 'The proposed workflow'}</h3>
       ${changes.tasks.map((task) => html`<div>
         <p><strong>${task.isNew ? 'New task' : 'Changed'}: ${task.title}</strong>
           ${task.yours ? '(yours)' : ''}${task.renamed ? ` (was "${task.renamed}")` : ''}</p>
